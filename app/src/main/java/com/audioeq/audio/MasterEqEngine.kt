@@ -102,24 +102,7 @@ class MasterEqEngine(
             targetR31: DoubleArray,
             cfg: EnhancerConfig
         ): Double {
-            var maxLowDb = 0.0
-            val limit = minOf(10, targetL31.size, targetR31.size)
-            for (k in 0 until limit) {
-                val pk = max(targetL31[k], targetR31[k])
-                if (pk > maxLowDb) maxLowDb = pk
-            }
-            val subActive = cfg.subwooferEnabled && cfg.subwooferIntensity > 0.02f
-            val virtActive = cfg.virtualBassEnabled && cfg.virtualBassStrength > 0.02f
-            val bassEnhActive = cfg.bassEnabled && cfg.bassBoostDb > 0.05f
-            var trimDb = if (maxLowDb > 1.2) {
-                -(maxLowDb - 1.2) * 0.62
-            } else {
-                0.0
-            }
-            if ((subActive || virtActive || bassEnhActive) && maxLowDb > 0.8) {
-                trimDb -= 0.65
-            }
-            return trimDb.coerceIn(-6.5, 0.0)
+            return 0.0
         }
     }
 
@@ -1604,10 +1587,14 @@ class MasterEqEngine(
                             )
                     val legacyBassMbcActive = sessionEnabled &&
                         currentMode == EngineMode.LEGACY && (
-                            intentionalBassLiftActive ||
+                            subMbcActive ||
+                                deepBassMbcActive ||
+                                bassMbcActive ||
+                                dialogueActive ||
                                 (cfg.virtualBassEnabled && cfg.virtualBassStrength > 0.02f) ||
-                                mbcBandBoost[0] > 0.8f ||
-                                mbcBandBoost[1] > 1.0f
+                                hasEqOrTiltOrEnh ||
+                                mbcBandBoost[0] > 0.4f ||
+                                mbcBandBoost[1] > 0.4f
                             )
                     val mbcEnabled = separationMbcActive || legacyBassMbcActive
                     val sepDrive = when {
@@ -1616,6 +1603,13 @@ class MasterEqEngine(
                         dialogueActive || privilegedMbcActive -> 0.75f
                         hasEqOrTiltOrEnh -> 0.60f
                         else -> 0.0f
+                    }
+                    val legacySepDrive = when {
+                        !legacyBassMbcActive -> 0.0f
+                        subMbcActive || deepBassMbcActive || bassMbcActive -> 0.85f
+                        dialogueActive -> 0.75f
+                        hasEqOrTiltOrEnh -> 0.60f
+                        else -> 0.55f
                     }
                     var boostHash = 0
                     for (b in 0 until 6) {
@@ -1651,16 +1645,17 @@ class MasterEqEngine(
                                 when (b) {
                                     0 -> {
                                         val cutoff0 = if (subMbcActive) subCrossoverHz else Dsp.MBC_CUTOFFS[0]
+                                        val thr0 = (-7.5f + mbcBandBoost[0] * 0.45f).coerceIn(-8.0f, -2.5f)
                                         DynamicsProcessing.MbcBand(
                                             true,
                                             cutoff0,
-                                            35.0f,
-                                            180.0f,
+                                            30.0f,
+                                            130.0f,
                                             1.45f,
-                                            -10.0f,
-                                            10.0f,
-                                            -70.0f,
-                                            1.0f,
+                                            thr0,
+                                            9.0f,
+                                            -65.0f,
+                                            1.02f,
                                             0.0f,
                                             0.0f
                                         )
@@ -1671,33 +1666,95 @@ class MasterEqEngine(
                                         } else {
                                             Dsp.MBC_CUTOFFS[1]
                                         }
+                                        val thr1 = (-7.5f + mbcBandBoost[1] * 0.45f).coerceIn(-8.0f, -2.5f)
+                                        val mudPost = if (mbcBandBoost[1] >= 0.8f) {
+                                            0.0f
+                                        } else {
+                                            (-0.40f * legacySepDrive).coerceIn(-0.8f, 0.0f)
+                                        }
                                         DynamicsProcessing.MbcBand(
                                             true,
                                             cutoff1,
-                                            25.0f,
-                                            140.0f,
+                                            20.0f,
+                                            110.0f,
                                             1.35f,
-                                            -9.0f,
-                                            8.0f,
-                                            -70.0f,
+                                            thr1,
+                                            7.0f,
+                                            -65.0f,
                                             1.0f,
+                                            0.0f,
+                                            mudPost
+                                        )
+                                    }
+                                    2 -> {
+                                        val thr2 = (-9.0f + mbcBandBoost[2]).coerceAtMost(-1.5f)
+                                        val midPost = (0.20f * legacySepDrive + (if (dialogueActive) 0.8f * deFactor else 0f))
+                                            .coerceIn(0f, 1.8f)
+                                        DynamicsProcessing.MbcBand(
+                                            true,
+                                            Dsp.MBC_CUTOFFS[2],
+                                            25.0f,
+                                            130.0f,
+                                            1.35f,
+                                            thr2,
+                                            6.0f,
+                                            if (dialogueActive) -52.0f else -65.0f,
+                                            if (dialogueActive) 1.10f else 1.02f,
+                                            0.0f,
+                                            midPost
+                                        )
+                                    }
+                                    3 -> {
+                                        val thr3 = (-10.0f + mbcBandBoost[3]).coerceAtMost(-1.5f)
+                                        val presencePost = (
+                                            0.45f * legacySepDrive +
+                                                0.30f * bassNorm +
+                                                (if (dialogueActive) 1.0f * deFactor else 0f)
+                                            ).coerceIn(0f, 2.2f)
+                                        DynamicsProcessing.MbcBand(
+                                            true,
+                                            Dsp.MBC_CUTOFFS[3],
+                                            22.0f,
+                                            110.0f,
+                                            1.45f,
+                                            thr3,
+                                            6.0f,
+                                            -55.0f,
+                                            1.12f,
+                                            0.0f,
+                                            presencePost
+                                        )
+                                    }
+                                    4 -> {
+                                        val thr4 = (-10.0f + mbcBandBoost[4]).coerceAtMost(-1.5f)
+                                        DynamicsProcessing.MbcBand(
+                                            true,
+                                            Dsp.MBC_CUTOFFS[4],
+                                            3.0f,
+                                            70.0f,
+                                            1.8f,
+                                            thr4,
+                                            5.0f,
+                                            -60.0f,
+                                            1.02f,
                                             0.0f,
                                             0.0f
                                         )
                                     }
                                     else -> {
+                                        val thr5 = (-11.0f + mbcBandBoost[5]).coerceAtMost(-1.5f)
                                         DynamicsProcessing.MbcBand(
-                                            false,
-                                            Dsp.MBC_CUTOFFS[b],
-                                            Dsp.MBC_ATTACK_MS[b],
-                                            Dsp.MBC_RELEASE_MS[b],
-                                            1.0f,
-                                            0.0f,
+                                            true,
+                                            Dsp.MBC_CUTOFFS[5],
+                                            8.0f,
+                                            120.0f,
+                                            1.35f,
+                                            thr5,
                                             6.0f,
-                                            -90.0f,
-                                            1.0f,
+                                            -55.0f,
+                                            1.15f,
                                             0.0f,
-                                            0.0f
+                                            (0.65f * legacySepDrive).coerceIn(0f, 1.4f)
                                         )
                                     }
                                 }
@@ -1828,10 +1885,10 @@ class MasterEqEngine(
 
                 val isLegacyMode = currentMode == EngineMode.LEGACY
                 val limActive = sessionEnabled && (params.limiterEnabled || intentionalBassLiftActive || isLegacyMode)
-                val limAttackMs = if (isLegacyMode) 2.0f else 1.0f
-                val limReleaseMs = if (isLegacyMode) 110.0f else 25.0f
-                val limRatio = if (isLegacyMode) 6.0f else 4.0f
-                val limCeilingDb = if (isLegacyMode) -1.0f else effectiveLimiterCeilingDb
+                val limAttackMs = 1.0f
+                val limReleaseMs = if (isLegacyMode) 65.0f else 25.0f
+                val limRatio = 4.0f
+                val limCeilingDb = effectiveLimiterCeilingDb
                 val limKey = (if (limActive) 1 else 0) * 10000 +
                     (if (isLegacyMode) 100000 else 0) +
                     (limCeilingDb * 100f).roundToInt()
@@ -2061,7 +2118,7 @@ class MasterEqEngine(
                     nativeBandsHz = bandFreqRanges,
                     strength = 1.0
                 )
-                val negativePreampMb = if (leftInputGain < -0.05f) {
+                val negativePreampMb = if (currentMode != EngineMode.LEGACY && leftInputGain < -0.05f) {
                     (leftInputGain * 100f).roundToInt()
                 } else {
                     0

@@ -562,7 +562,7 @@ class AudioEqUnitTest {
     }
 
     @Test
-    fun verifyLegacyBassHeadroomTrimProtectsLowEndWithoutAffectingFlatCurve() {
+    fun verifyLegacyModePreservesFullBandVolumeWithoutPreampDrop() {
         val flat = DoubleArray(31)
         val flatTrim = MasterEqEngine.computeLegacyBassHeadroomDb(
             targetL31 = flat,
@@ -577,7 +577,7 @@ class AudioEqUnitTest {
             targetR31 = bass20Pct,
             cfg = EnhancerConfig()
         )
-        assertTrue("20% bass boost in Legacy mode must apply smooth negative trim: $bass20Trim", bass20Trim in -2.0..-0.4)
+        assertEquals("Legacy mode must not apply full-band volume drop on bass slider boosts", 0.0, bass20Trim, 0.001)
 
         val sub30Cfg = EnhancerConfig(
             profile = AudioProfile.OFF,
@@ -592,6 +592,6 @@ class AudioEqUnitTest {
             targetR31 = sub30Curve,
             cfg = sub30Cfg
         )
-        assertTrue("30%+ subwoofer & virtual bass in Legacy mode must reserve clean headroom: $sub30Trim", sub30Trim in -6.5..-1.0)
+        assertEquals("Legacy mode must rely on per-band MBC without full-band volume drop on subwoofer/virtual bass", 0.0, sub30Trim, 0.001)
     }
 }
