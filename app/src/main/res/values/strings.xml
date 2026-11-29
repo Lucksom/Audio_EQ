@@ -32,4 +32,8 @@
     <string name="test_tone_title">DSP Reference Monitor</string>
     <string name="settings_title">Settings &amp; Diagnostics</string>
     <string name="banner_disable_system_eq_tip">Tip: Turn off your device\'s built-in system equalizer or sound effects to avoid distorted audio from running two equalizers.</string>
+    <string name="system_eq_dialog_title">Turn Off System Equalizer</string>
+    <string name="system_eq_dialog_body">To prevent distorted or buzzy audio, please turn off your phone\'s built-in system equalizer and audio effects before using Audio EQ.</string>
+    <string name="system_eq_dialog_bullets">• Open Android Settings → Sound &amp; vibration → Sound effects / Equalizer\n• Turn off the built-in equalizer, bass boost, or spatial audio enhancements\n• Running two equalizers at the same time causes clipping and muddy or buzzy bass</string>
+    <string name="system_eq_dialog_confirm">Got it</string>
 </resources>

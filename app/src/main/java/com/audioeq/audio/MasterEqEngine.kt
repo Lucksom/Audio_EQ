@@ -96,6 +96,31 @@ class MasterEqEngine(
                 LegacyGlobalMixMode.AUTO -> false
             }
         }
+
+        internal fun computeLegacyBassHeadroomDb(
+            targetL31: DoubleArray,
+            targetR31: DoubleArray,
+            cfg: EnhancerConfig
+        ): Double {
+            var maxLowDb = 0.0
+            val limit = minOf(10, targetL31.size, targetR31.size)
+            for (k in 0 until limit) {
+                val pk = max(targetL31[k], targetR31[k])
+                if (pk > maxLowDb) maxLowDb = pk
+            }
+            val subActive = cfg.subwooferEnabled && cfg.subwooferIntensity > 0.02f
+            val virtActive = cfg.virtualBassEnabled && cfg.virtualBassStrength > 0.02f
+            val bassEnhActive = cfg.bassEnabled && cfg.bassBoostDb > 0.05f
+            var trimDb = if (maxLowDb > 1.2) {
+                -(maxLowDb - 1.2) * 0.62
+            } else {
+                0.0
+            }
+            if ((subActive || virtActive || bassEnhActive) && maxLowDb > 0.8) {
+                trimDb -= 0.65
+            }
+            return trimDb.coerceIn(-6.5, 0.0)
+        }
     }
 
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -511,6 +536,11 @@ class MasterEqEngine(
             val params = latestParams.get()
             if (mode == EngineMode.LEGACY) {
                 privilegedMix0FallbackActive = false
+                val nonZeroToDetach = (dpSessions.keys + eqSessions.keys + knownSessions).filter { it > 0 }.toSet()
+                for (sid in nonZeroToDetach) {
+                    detachSessionInternal(sid)
+                }
+                knownSessions.clear()
                 knownSessions.add(0)
             } else {
                 val nonZeroKnown = knownSessions.filter { it > 0 }
@@ -571,12 +601,15 @@ class MasterEqEngine(
     fun syncDiscoveredSessions(discoveredSids: Collection<Int>) {
         val currentMode = requestedEngineMode.get()
         if (currentMode == EngineMode.LEGACY) {
+            knownSessions.clear()
             knownSessions.add(0)
-        } else if (discoveredSids.any { it > 0 }) {
-            knownSessions.remove(0)
-        }
-        for (sid in discoveredSids) {
-            if (sid > 0) knownSessions.add(sid)
+        } else {
+            if (discoveredSids.any { it > 0 }) {
+                knownSessions.remove(0)
+            }
+            for (sid in discoveredSids) {
+                if (sid > 0) knownSessions.add(sid)
+            }
         }
         dspHandler.post {
             val mode = requestedEngineMode.get()
@@ -587,28 +620,20 @@ class MasterEqEngine(
             }
             if (mode == EngineMode.LEGACY) {
                 privilegedMix0FallbackActive = false
-                nonZeroSids.addAll(MusicAppTracker.getLegacyTargetSessionIds(params.musicOnlyTracking))
-                val all = LinkedHashSet<Int>(nonZeroSids)
-                all.add(0)
-                knownSessions.clear()
-                knownSessions.addAll(all)
                 val activeAttached = (dpSessions.keys + eqSessions.keys).toSet()
                 for (sid in activeAttached) {
-                    if (sid !in all) {
+                    if (sid != 0) {
                         detachSessionInternal(sid)
                     }
                 }
-                for (sid in all) {
-                    if (!dpSessions.containsKey(sid) && !eqSessions.containsKey(sid)) {
-                        attachSessionInternal(sid)
-                    } else if (sid == 0 && !isSession0HealthyInternal() && session0RecoveryAttempts.get() < 3) {
-                        session0RecoveryAttempts.incrementAndGet()
-                        detachSessionInternal(0)
-                        attachSessionInternal(0)
-                    } else if (sid > 0 && !hasControlOnSession(sid)) {
-                        detachSessionInternal(sid)
-                        attachSessionInternal(sid)
-                    }
+                knownSessions.clear()
+                knownSessions.add(0)
+                if (!dpSessions.containsKey(0) && !eqSessions.containsKey(0)) {
+                    attachSessionInternal(0)
+                } else if (!isSession0HealthyInternal() && session0RecoveryAttempts.get() < 3) {
+                    session0RecoveryAttempts.incrementAndGet()
+                    detachSessionInternal(0)
+                    attachSessionInternal(0)
                 }
             } else {
                 if (params.musicOnlyTracking) {
@@ -665,9 +690,15 @@ class MasterEqEngine(
 
     fun attachSession(sid: Int) {
         if (sid <= 0) return
-        knownSessions.add(sid)
         MusicAppTracker.onExternalSessionOpened(context, sid, null)
+        if (requestedEngineMode.get() == EngineMode.LEGACY) {
+            return
+        }
+        knownSessions.add(sid)
         dspHandler.post {
+            if (requestedEngineMode.get() == EngineMode.LEGACY) {
+                return@post
+            }
             knownSessions.add(sid)
             if (!dpSessions.containsKey(sid) && !eqSessions.containsKey(sid)) {
                 attachSessionInternal(sid)
@@ -712,6 +743,7 @@ class MasterEqEngine(
 
     private fun attachSessionInternal(sid: Int) {
         if (sid < 0) return
+        if (requestedEngineMode.get() == EngineMode.LEGACY && sid > 0) return
         if (requestedEngineMode.get() != EngineMode.LEGACY && sid == 0 && !privilegedMix0FallbackActive) return
         if (dpSessions.containsKey(sid) || eqSessions.containsKey(sid)) return
         val params = latestParams.get()
@@ -1363,13 +1395,19 @@ class MasterEqEngine(
             0.0
         }
 
+        val legacyHeadroomTrim = if (currentMode == EngineMode.LEGACY) {
+            computeLegacyBassHeadroomDb(targetL31, targetR31, cfg)
+        } else {
+            0.0
+        }
+
         val leftInputGain = if (effectiveEnabled) {
-            (basePreamp + trimL + volmaxMakeup).coerceIn(-12.0, 6.0).toFloat()
+            (basePreamp + trimL + volmaxMakeup + legacyHeadroomTrim).coerceIn(-12.0, 6.0).toFloat()
         } else {
             0.0f
         }
         val rightInputGain = if (effectiveEnabled) {
-            (basePreamp + trimR + volmaxMakeup).coerceIn(-12.0, 6.0).toFloat()
+            (basePreamp + trimR + volmaxMakeup + legacyHeadroomTrim).coerceIn(-12.0, 6.0).toFloat()
         } else {
             0.0f
         }
@@ -1564,6 +1602,14 @@ class MasterEqEngine(
                                 privilegedMbcActive ||
                                 hasEqOrTiltOrEnh
                             )
+                    val legacyBassMbcActive = sessionEnabled &&
+                        currentMode == EngineMode.LEGACY && (
+                            intentionalBassLiftActive ||
+                                (cfg.virtualBassEnabled && cfg.virtualBassStrength > 0.02f) ||
+                                mbcBandBoost[0] > 0.8f ||
+                                mbcBandBoost[1] > 1.0f
+                            )
+                    val mbcEnabled = separationMbcActive || legacyBassMbcActive
                     val sepDrive = when {
                         !separationMbcActive -> 0.0f
                         subMbcActive || deepBassMbcActive || bassMbcActive -> 0.85f
@@ -1582,11 +1628,12 @@ class MasterEqEngine(
                         (cfg.profile.ordinal * 409) +
                         (if (privilegedMbcActive) 10000 else 0) +
                         (if (separationMbcActive) 700000 else 0) +
+                        (if (legacyBassMbcActive) 900000 else 0) +
                         boostHash * 17
                     if (lastAppliedMbcKey[sid] != mbcKey) {
-                        val mbcStage = DynamicsProcessing.Mbc(true, separationMbcActive, 6)
+                        val mbcStage = DynamicsProcessing.Mbc(true, mbcEnabled, 6)
                         for (b in 0 until 6) {
-                            val mbcBand = if (!separationMbcActive) {
+                            val mbcBand = if (!mbcEnabled) {
                                 DynamicsProcessing.MbcBand(
                                     false,
                                     Dsp.MBC_CUTOFFS[b],
@@ -1600,6 +1647,60 @@ class MasterEqEngine(
                                     0.0f,
                                     0.0f
                                 )
+                            } else if (legacyBassMbcActive) {
+                                when (b) {
+                                    0 -> {
+                                        val cutoff0 = if (subMbcActive) subCrossoverHz else Dsp.MBC_CUTOFFS[0]
+                                        DynamicsProcessing.MbcBand(
+                                            true,
+                                            cutoff0,
+                                            35.0f,
+                                            180.0f,
+                                            1.45f,
+                                            -10.0f,
+                                            10.0f,
+                                            -70.0f,
+                                            1.0f,
+                                            0.0f,
+                                            0.0f
+                                        )
+                                    }
+                                    1 -> {
+                                        val cutoff1 = if (subMbcActive) {
+                                            maxOf(Dsp.MBC_CUTOFFS[1], subCrossoverHz + 40.0f)
+                                        } else {
+                                            Dsp.MBC_CUTOFFS[1]
+                                        }
+                                        DynamicsProcessing.MbcBand(
+                                            true,
+                                            cutoff1,
+                                            25.0f,
+                                            140.0f,
+                                            1.35f,
+                                            -9.0f,
+                                            8.0f,
+                                            -70.0f,
+                                            1.0f,
+                                            0.0f,
+                                            0.0f
+                                        )
+                                    }
+                                    else -> {
+                                        DynamicsProcessing.MbcBand(
+                                            false,
+                                            Dsp.MBC_CUTOFFS[b],
+                                            Dsp.MBC_ATTACK_MS[b],
+                                            Dsp.MBC_RELEASE_MS[b],
+                                            1.0f,
+                                            0.0f,
+                                            6.0f,
+                                            -90.0f,
+                                            1.0f,
+                                            0.0f,
+                                            0.0f
+                                        )
+                                    }
+                                }
                             } else {
                                 when (b) {
                                     0 -> {
@@ -1725,17 +1826,24 @@ class MasterEqEngine(
                     }
                 }
 
-                val limActive = sessionEnabled && (params.limiterEnabled || intentionalBassLiftActive || currentMode == EngineMode.LEGACY)
-                val limKey = (if (limActive) 1 else 0) * 10000 + (effectiveLimiterCeilingDb * 100f).roundToInt()
+                val isLegacyMode = currentMode == EngineMode.LEGACY
+                val limActive = sessionEnabled && (params.limiterEnabled || intentionalBassLiftActive || isLegacyMode)
+                val limAttackMs = if (isLegacyMode) 2.0f else 1.0f
+                val limReleaseMs = if (isLegacyMode) 110.0f else 25.0f
+                val limRatio = if (isLegacyMode) 6.0f else 4.0f
+                val limCeilingDb = if (isLegacyMode) -1.0f else effectiveLimiterCeilingDb
+                val limKey = (if (limActive) 1 else 0) * 10000 +
+                    (if (isLegacyMode) 100000 else 0) +
+                    (limCeilingDb * 100f).roundToInt()
                 if (lastAppliedLimiterKey[sid] != limKey) {
                     val lim = DynamicsProcessing.Limiter(
                         true,
                         limActive,
                         0,
-                        1.0f,
-                        25.0f,
-                        4.0f,
-                        effectiveLimiterCeilingDb,
+                        limAttackMs,
+                        limReleaseMs,
+                        limRatio,
+                        limCeilingDb,
                         0.0f
                     )
                     dp.setLimiterAllChannelsTo(lim)
@@ -1893,6 +2001,7 @@ class MasterEqEngine(
             }
         }
 
+        val maxFallbackBassStrength = if (currentMode == EngineMode.LEGACY) 650 else 1000
         val desiredBassStrength = if (
             effectiveEnabled &&
             (cfg.bassEnabled || cfg.deepBassEnabled || cfg.subwooferEnabled || params.tiltBassDb > 0.5 || endpointSpec.virtualBassAuto)
@@ -1902,7 +2011,7 @@ class MasterEqEngine(
                 (if (cfg.subwooferEnabled) cfg.subwooferIntensity * 620f else 0f) +
                 (if (params.tiltBassDb > 0.5) (params.tiltBassDb * 60.0).toFloat() else 0f) +
                 (if (cfg.profile != AudioProfile.OFF && endpointSpec.virtualBassAuto) 150f else 0f)
-            rawBass.roundToInt().coerceIn(0, 1000)
+            rawBass.roundToInt().coerceIn(0, maxFallbackBassStrength)
         } else {
             0
         }
@@ -1952,7 +2061,7 @@ class MasterEqEngine(
                     nativeBandsHz = bandFreqRanges,
                     strength = 1.0
                 )
-                val negativePreampMb = if (currentMode != EngineMode.LEGACY && leftInputGain < -0.05f) {
+                val negativePreampMb = if (leftInputGain < -0.05f) {
                     (leftInputGain * 100f).roundToInt()
                 } else {
                     0

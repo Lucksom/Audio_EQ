@@ -257,7 +257,7 @@ class AudioEqRobolectricTest {
     }
 
     @Test
-    fun `verify MasterEqEngine in Legacy mode tracks sessions and keeps global mode`() {
+    fun `verify MasterEqEngine in Legacy mode routes exclusively through Global Mix 0 without double processing`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val engine = com.audioeq.audio.MasterEqEngine(
             context = context,
@@ -271,9 +271,7 @@ class AudioEqRobolectricTest {
             Thread.sleep(150L)
 
             val sids = engine.getActiveSessionIds()
-            assertTrue("Legacy mode must attach to external sid 404", sids.contains(404))
-            assertTrue("Legacy mode must attach to discovered sid 505", sids.contains(505))
-            assertTrue("Legacy mode must retain global Mix 0", sids.contains(0))
+            assertEquals("Legacy mode must attach strictly to Global Mix 0 only to prevent double bass", listOf(0), sids)
             assertTrue(
                 "Legacy mode should keep global Legacy operating mode",
                 engine.activeOperatingMode == com.audioeq.model.OperatingMode.LEGACY_TIER2_DP ||
@@ -680,5 +678,42 @@ class AudioEqRobolectricTest {
             "restoreIfActive must not restore notification once Equalizer is turned off",
             com.audioeq.audio.EqualizerNotificationHelper.restoreIfActive(context)
         )
+    }
+
+    @Test
+    fun `verify fresh install shows system equalizer warning dialog once and persists dismissal`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val prefs = app.getSharedPreferences(
+            com.audioeq.ui.EqViewModel.PREFS_ONBOARDING,
+            Context.MODE_PRIVATE
+        )
+        prefs.edit().clear().commit()
+
+        val firstLaunchVm = com.audioeq.ui.EqViewModel(app)
+        try {
+            assertTrue(
+                "Fresh install must show the system equalizer warning dialog",
+                firstLaunchVm.uiState.value.showSystemEqWarningDialog
+            )
+            firstLaunchVm.acknowledgeSystemEqWarning()
+            assertTrue(
+                "Acknowledgment must persist to SharedPreferences",
+                prefs.getBoolean(com.audioeq.ui.EqViewModel.KEY_SYSTEM_EQ_WARNING_ACK, false)
+            )
+        } finally {
+            firstLaunchVm.engineController.release()
+            firstLaunchVm.dspMonitor.release()
+        }
+
+        val secondLaunchVm = com.audioeq.ui.EqViewModel(app)
+        try {
+            org.junit.Assert.assertFalse(
+                "Subsequent launches after acknowledgment must not re-show the fresh-install dialog",
+                secondLaunchVm.uiState.value.showSystemEqWarningDialog
+            )
+        } finally {
+            secondLaunchVm.engineController.release()
+            secondLaunchVm.dspMonitor.release()
+        }
     }
 }

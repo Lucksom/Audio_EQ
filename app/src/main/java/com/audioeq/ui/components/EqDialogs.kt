@@ -95,6 +95,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -105,6 +106,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import com.audioeq.BuildConfig
+import com.audioeq.R
 import com.audioeq.audio.AutoEq
 import com.audioeq.audio.DeviceAppEntry
 import com.audioeq.audio.DeviceDiagnostics
@@ -265,6 +267,91 @@ fun RootWarningDialog(
             }
         }
     )
+}
+
+@Composable
+fun SystemEqualizerWarningDialog(
+    onAcknowledge: () -> Unit
+) {
+    val palette = LocalMonetPalette.current
+
+    Dialog(onDismissRequest = onAcknowledge) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, palette.outlineV, RoundedCornerShape(28.dp))
+                .testTag("system_eq_warning_dialog"),
+            shape = RoundedCornerShape(28.dp),
+            color = palette.sHigh
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(palette.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = stringResource(R.string.system_eq_dialog_title),
+                            tint = palette.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.system_eq_dialog_title),
+                        fontFamily = SpaceGroteskFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp,
+                        color = palette.onSurface
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.system_eq_dialog_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.onSurface
+                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = palette.sLow
+                ) {
+                    Text(
+                        text = stringResource(R.string.system_eq_dialog_bullets),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.onVar,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp)
+                    )
+                }
+                Button(
+                    onClick = onAcknowledge,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("acknowledge_system_eq_warning_button")
+                ) {
+                    Text(
+                        text = stringResource(R.string.system_eq_dialog_confirm),
+                        fontFamily = SpaceGroteskFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

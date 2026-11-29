@@ -43,6 +43,7 @@ import com.audioeq.ui.components.SettingsAndDiagnosticsSheet
 import com.audioeq.ui.components.SoundCalibrationSheet
 import com.audioeq.ui.components.StatusBanner
 import com.audioeq.ui.components.SubwooferCard
+import com.audioeq.ui.components.SystemEqualizerWarningDialog
 import com.audioeq.ui.components.ToneCard
 import com.audioeq.ui.components.TopBarHeader
 import com.audioeq.ui.theme.LocalMonetPalette
@@ -269,6 +270,12 @@ fun AudioEqScreen(
         RootWarningDialog(
             onAccept = viewModel::confirmRootWarning,
             onCancelAndFallback = viewModel::dismissRootWarningAndFallback
+        )
+    }
+
+    if (uiState.showSystemEqWarningDialog) {
+        SystemEqualizerWarningDialog(
+            onAcknowledge = viewModel::acknowledgeSystemEqWarning
         )
     }
 

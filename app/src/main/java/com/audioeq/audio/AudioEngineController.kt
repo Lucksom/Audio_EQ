@@ -243,24 +243,8 @@ class AudioEngineController(
             currentSampleRateHz = 48000
             currentBluetoothCodec = null
         } else {
-            val legacySids = LinkedHashSet<Int>()
-            val canSilentDiscover = hasDumpPermission() ||
-                shizukuManager.state.value == ShizukuState.READY ||
-                shizukuManager.isRootAvailable()
-            if (canSilentDiscover) {
-                val discovered = shizukuManager.discoverAudioFlingerSessions(
-                    musicOnly = latestRenderParams.musicOnlyTracking
-                )
-                legacySids.addAll(discovered)
-            } else {
-                MusicAppTracker.updatePrivilegedMusicSessions(context, emptyList())
-            }
-            legacySids.addAll(
-                MusicAppTracker.getLegacyTargetSessionIds(
-                    musicOnly = latestRenderParams.musicOnlyTracking
-                )
-            )
-            masterEngine.syncDiscoveredSessions(legacySids)
+            MusicAppTracker.updatePrivilegedMusicSessions(context, emptyList())
+            masterEngine.syncDiscoveredSessions(emptyList())
             currentSampleRateHz = 48000
             currentBluetoothCodec = null
         }

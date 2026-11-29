@@ -114,6 +114,7 @@ data class EqUiState(
     val stftFrameDurationMs: Float = 40.0f,
     val showSavePresetDialog: Boolean = false,
     val showRootWarningDialog: Boolean = false,
+    val showSystemEqWarningDialog: Boolean = false,
     val showCalibrationSheet: Boolean = false,
     val showSettingsSheet: Boolean = false,
     val statusBannerMessage: String? = null,
@@ -123,6 +124,15 @@ data class EqUiState(
 
 class EqViewModel(application: Application) : AndroidViewModel(application) {
 
+    companion object {
+        internal const val PREFS_ONBOARDING = "audio_eq_onboarding"
+        internal const val KEY_SYSTEM_EQ_WARNING_ACK = "system_eq_warning_ack"
+    }
+
+    private val onboardingPrefs = application.getSharedPreferences(
+        PREFS_ONBOARDING,
+        android.content.Context.MODE_PRIVATE
+    )
     private val repository = EqRepository(application)
     val shizukuManager = ShizukuManager(application)
     val autoEqRepository = AutoEqRepository(application)
@@ -176,6 +186,9 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _showSavePresetDialog = MutableStateFlow(false)
     private val _showRootWarningDialog = MutableStateFlow(false)
+    private val _showSystemEqWarningDialog = MutableStateFlow(
+        !onboardingPrefs.getBoolean(KEY_SYSTEM_EQ_WARNING_ACK, false)
+    )
     private val _showCalibrationSheet = MutableStateFlow(false)
     private val _showSettingsSheet = MutableStateFlow(false)
 
@@ -350,9 +363,10 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
     private val flow5A = combine(
         _calibrationStatus,
         _showSavePresetDialog,
-        _showRootWarningDialog
-    ) { calStat, saveD, rootD ->
-        Intermediate5A(calStat, saveD, rootD)
+        _showRootWarningDialog,
+        _showSystemEqWarningDialog
+    ) { calStat, saveD, rootD, sysEqD ->
+        Intermediate5A(calStat, saveD, rootD, sysEqD)
     }
 
     private val flow5B = combine(
@@ -370,6 +384,7 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
             calibrationStatusText = a.calibrationStatusText,
             showSavePresetDialog = a.showSavePresetDialog,
             showRootWarningDialog = a.showRootWarningDialog,
+            showSystemEqWarningDialog = a.showSystemEqWarningDialog,
             showCalibrationSheet = b.showCalibrationSheet,
             showSettingsSheet = b.showSettingsSheet,
             statusBannerMessage = b.statusBannerMessage,
@@ -509,6 +524,7 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
             stftFrameDurationMs = p3.stftFrameDurationMs,
             showSavePresetDialog = p5.showSavePresetDialog,
             showRootWarningDialog = p5.showRootWarningDialog,
+            showSystemEqWarningDialog = p5.showSystemEqWarningDialog,
             showCalibrationSheet = p5.showCalibrationSheet,
             showSettingsSheet = p5.showSettingsSheet,
             statusBannerMessage = p5.statusBannerMessage,
@@ -1673,6 +1689,11 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
         dismissBanner()
     }
 
+    fun acknowledgeSystemEqWarning() {
+        onboardingPrefs.edit().putBoolean(KEY_SYSTEM_EQ_WARNING_ACK, true).apply()
+        _showSystemEqWarningDialog.value = false
+    }
+
     override fun onCleared() {
         super.onCleared()
         if (!repository.masterEnabled.value) {
@@ -1743,7 +1764,8 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
     private data class Intermediate5A(
         val calibrationStatusText: String,
         val showSavePresetDialog: Boolean,
-        val showRootWarningDialog: Boolean
+        val showRootWarningDialog: Boolean,
+        val showSystemEqWarningDialog: Boolean
     )
 
     private data class Intermediate5B(
@@ -1813,6 +1835,7 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
         val calibrationStatusText: String,
         val showSavePresetDialog: Boolean,
         val showRootWarningDialog: Boolean,
+        val showSystemEqWarningDialog: Boolean,
         val showCalibrationSheet: Boolean,
         val showSettingsSheet: Boolean,
         val statusBannerMessage: String?,

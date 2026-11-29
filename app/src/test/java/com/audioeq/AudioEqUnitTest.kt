@@ -8,6 +8,7 @@ import com.audioeq.audio.DspV4Engine
 import com.audioeq.audio.EnhancerConfig
 import com.audioeq.audio.EnhancerDsp
 import com.audioeq.audio.Enhancers
+import com.audioeq.audio.MasterEqEngine
 import com.audioeq.audio.MidSideProcessor
 import com.audioeq.model.EqConstants
 import com.audioeq.model.EqMode
@@ -558,5 +559,39 @@ class AudioEqUnitTest {
             "Enabling Deep Bass with Subwoofer must extend 20-25 Hz sub-infra response",
             subWithDeepBass[0] > subOnly[0] + 1.5 && subWithDeepBass[1] > subOnly[1]
         )
+    }
+
+    @Test
+    fun verifyLegacyBassHeadroomTrimProtectsLowEndWithoutAffectingFlatCurve() {
+        val flat = DoubleArray(31)
+        val flatTrim = MasterEqEngine.computeLegacyBassHeadroomDb(
+            targetL31 = flat,
+            targetR31 = flat,
+            cfg = EnhancerConfig()
+        )
+        assertEquals(0.0, flatTrim, 0.001)
+
+        val bass20Pct = DoubleArray(31) { idx -> if (idx in 0..5) 2.4 else 0.0 }
+        val bass20Trim = MasterEqEngine.computeLegacyBassHeadroomDb(
+            targetL31 = bass20Pct,
+            targetR31 = bass20Pct,
+            cfg = EnhancerConfig()
+        )
+        assertTrue("20% bass boost in Legacy mode must apply smooth negative trim: $bass20Trim", bass20Trim in -2.0..-0.4)
+
+        val sub30Cfg = EnhancerConfig(
+            profile = AudioProfile.OFF,
+            subwooferEnabled = true,
+            subwooferIntensity = 0.35f,
+            virtualBassEnabled = true,
+            virtualBassStrength = 0.5f
+        )
+        val sub30Curve = EnhancerDsp.computeCombinedEnhancer31(sub30Cfg)
+        val sub30Trim = MasterEqEngine.computeLegacyBassHeadroomDb(
+            targetL31 = sub30Curve,
+            targetR31 = sub30Curve,
+            cfg = sub30Cfg
+        )
+        assertTrue("30%+ subwoofer & virtual bass in Legacy mode must reserve clean headroom: $sub30Trim", sub30Trim in -6.5..-1.0)
     }
 }

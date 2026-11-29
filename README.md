@@ -10,6 +10,24 @@ A modern, system-wide Android audio equalizer built with **Kotlin** and **Jetpac
 
 ---
 
+## Installation & Important First-Time Setup
+
+### 1. Google Play Protect Notice (Installing the GitHub APK)
+Because **Audio EQ** is distributed directly via GitHub Releases (outside the Google Play Store) and includes optional **Root** and **Shizuku** system-level audio access, **Google Play Protect** may flag or block the APK during installation.
+
+* When installing the APK, if a Play Protect warning appears, tap **More details → Install anyway**.
+* If Play Protect still blocks installation, temporarily pause Play Protect scanning:
+  1. Open **Google Play Store** → tap your **Profile icon** → **Play Protect**.
+  2. Tap the **Settings** gear icon in the top-right corner.
+  3. Temporarily turn off **Scan apps with Play Protect**, install the Audio EQ APK, and you may turn Play Protect back on afterward.
+
+### 2. Important: Turn Off Your Built-in System Equalizer
+> **IMPORTANT (Fresh Install):** Right after installing Audio EQ, please **turn off your phone's built-in system equalizer and audio effects** in **Android Settings → Sound & vibration → Sound effects / Equalizer**.
+>
+> Running two equalizers at the same time causes distorted, clipped, or buzzy sound — especially when boosting bass, Virtual Bass, or Subwoofer.
+
+---
+
 ## Key Features
 
 ### 1. Dual Independent Power Controls
@@ -57,7 +75,7 @@ A modern, system-wide Android audio equalizer built with **Kotlin** and **Jetpac
 * **Selective Music-App Tracking & Theme Customization**: Choose specific apps to track in privileged modes, customize Material You seed colors and Dark/Light theme, and check for GitHub releases in-app.
 
 ### 9. Operating Modes
-* **Legacy Mode (No Root / No Shizuku)**: Works universally across all device audio using Global Mix 0 (`DynamicsProcessing` 31-band/10-band or native offload EQ) plus broadcast session tracking.
+* **Legacy Mode (No Root / No Shizuku)**: Works universally across all device audio using **Global Mix 0 only** (single-pass processing with smooth low-end headroom management, gentle low-band compression, and an anti-buzz limiter so bass stays clean without double-processing).
 * **ADB / Shizuku Mode**: Uses Shizuku to discover active app audio sessions and attach directly to app sessions (keeping Global Mix 0 disabled while app sessions are attached to prevent double-processing, with automatic Mix 0 fallback only when playback is active and no app sessions are exposed).
 * **Root Mode**: Direct superuser session discovery and system-level audio control with mutually exclusive session attachment and automatic fallback.
 
