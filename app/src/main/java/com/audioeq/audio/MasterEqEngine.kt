@@ -504,6 +504,11 @@ class MasterEqEngine(
         return dpCtrl || eqCtrl
     }
 
+    private fun isPrivilegedMix0FallbackAllowed(params: EngineRenderParams): Boolean {
+        if (!params.musicOnlyTracking) return true
+        return MusicAppTracker.selectedMusicPackages.value.isEmpty()
+    }
+
     fun isPrivilegedMix0FallbackActive(): Boolean = privilegedMix0FallbackActive
 
     fun setEngineMode(
@@ -528,7 +533,7 @@ class MasterEqEngine(
             } else {
                 val nonZeroKnown = knownSessions.filter { it > 0 }
                 val hasControlledNonZero = nonZeroKnown.any { hasControlOnSession(it) }
-                if (hasControlledNonZero || !isAnyMediaActivelyPlaying()) {
+                if (hasControlledNonZero || !isAnyMediaActivelyPlaying() || !isPrivilegedMix0FallbackAllowed(params)) {
                     privilegedMix0FallbackActive = false
                     knownSessions.remove(0)
                     detachSessionInternal(0)
@@ -642,7 +647,9 @@ class MasterEqEngine(
 
                 val controllableNonZero = nonZeroSids.filter { hasControlOnSession(it) }
                 val playing = isAnyMediaActivelyPlaying()
-                val enableExclusiveMix0 = controllableNonZero.isEmpty() && playing
+                val enableExclusiveMix0 = isPrivilegedMix0FallbackAllowed(params) &&
+                    controllableNonZero.isEmpty() &&
+                    playing
 
                 if (enableExclusiveMix0) {
                     for (sid in nonZeroSids) {

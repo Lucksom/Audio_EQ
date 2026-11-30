@@ -716,4 +716,56 @@ class AudioEqRobolectricTest {
             secondLaunchVm.dspMonitor.release()
         }
     }
+
+    @Test
+    fun `verify Root and Shizuku skip Global Mix 0 fallback when specific apps are selected`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val engine = com.audioeq.audio.MasterEqEngine(
+            context = context,
+            onRouteOrDeviceChanged = { _, _, _ -> },
+            onSessionsChanged = { _, _ -> }
+        )
+        try {
+            fun waitUntil(timeoutMs: Long = 1000L, predicate: () -> Boolean): Boolean {
+                val deadline = System.currentTimeMillis() + timeoutMs
+                while (System.currentTimeMillis() < deadline) {
+                    if (predicate()) return true
+                    Thread.sleep(25L)
+                }
+                return predicate()
+            }
+
+            com.audioeq.audio.MusicAppTracker.updateNotificationMediaPackages(
+                context = context,
+                packages = setOf("com.instagram.android"),
+                playing = true
+            )
+            com.audioeq.audio.MusicAppTracker.setSelectedMusicPackages(setOf("com.google.android.youtube"))
+
+            engine.setEngineMode(com.audioeq.model.EngineMode.ROOT, privilegeReady = true)
+            engine.syncDiscoveredSessions(emptyList())
+            assertTrue(
+                "Root mode with specific apps selected must skip Global Mix 0 fallback for unselected apps",
+                waitUntil { !engine.isPrivilegedMix0FallbackActive() && !engine.getActiveSessionIds().contains(0) }
+            )
+
+            engine.setEngineMode(com.audioeq.model.EngineMode.ADB_SHIZUKU, privilegeReady = true)
+            engine.syncDiscoveredSessions(emptyList())
+            assertTrue(
+                "Shizuku mode with specific apps selected must skip Global Mix 0 fallback for unselected apps",
+                waitUntil { !engine.isPrivilegedMix0FallbackActive() && !engine.getActiveSessionIds().contains(0) }
+            )
+
+            com.audioeq.audio.MusicAppTracker.setSelectedMusicPackages(emptySet())
+            engine.syncDiscoveredSessions(emptyList())
+            assertTrue(
+                "Clearing selected apps must allow Global Mix 0 fallback when media is playing",
+                waitUntil { engine.isPrivilegedMix0FallbackActive() && engine.getActiveSessionIds().contains(0) }
+            )
+        } finally {
+            com.audioeq.audio.MusicAppTracker.setSelectedMusicPackages(emptySet())
+            com.audioeq.audio.MusicAppTracker.updateNotificationMediaPackages(context, emptySet(), playing = false)
+            engine.release()
+        }
+    }
 }
