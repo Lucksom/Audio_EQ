@@ -527,3 +527,18 @@ Universal (All Audio)	Universell (alles Audio)
 All Audio Sessions	Alle Audio-Sessions
 No active music session	Keine aktive Musik-Session
 Music Player	Musik-Player
+
+# ---------- Diagnostics (parts of " · " composites) ----------
+Dual-Stage Pre-EQ + Post-EQ	Zweistufiger Pre-EQ + Post-EQ
+6-Band MBC Upward Expansion	6-Band-MBC-Aufwärtsexpansion
+~True Sample Rate (fs={}Hz)	Echte Abtastrate (fs={1} Hz)
+Competing FX Stop	Stoppt konkurrierende FX
+Universal (Legacy Mode)	Universell (Legacy-Modus)
+~Granted (uid={})	Erteilt (uid={1})
+~build {}	Build {1}
+Update source	Update-Quelle
+Download APK	APK herunterladen
+Open Release	Release öffnen
+~No GitHub releases published yet for {}.	Für {1} wurden noch keine GitHub-Releases veröffentlicht.
+GitHub API rate limit reached. Please try again later.	GitHub-API-Limit erreicht. Bitte später erneut versuchen.
+Received invalid release metadata from GitHub.	Ungültige Release-Daten von GitHub erhalten.

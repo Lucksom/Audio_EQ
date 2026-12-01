@@ -76,6 +76,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import com.audioeq.ui.l10n.Text
+import com.audioeq.ui.l10n.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -2137,16 +2138,19 @@ fun SettingsAndDiagnosticsSheet(
             SettingsGroupCard(title = "ENGINE MODE ACCESSIBILITY & ASSIGNED PROCESSES") {
                 DiagnosticRow(
                     "Legacy Mode (Zero ADB/Root)",
-                    "Global Output Mix (Session 0) · 3-Stage Deep Bass · 31-Band DP (with Native 5-Band FX fallback)"
+                    "Global Output Mix (Session 0) · 3-Stage Deep Bass · 31-Band DP (with Native 5-Band FX fallback)",
+                    emphasizeLabel = true
                 )
                 DiagnosticRow(
                     "ADB / Shizuku Mode (UID 2000)",
-                    "Dual-Stage Pre-EQ + Post-EQ · 6-Band MBC Upward Expansion · True Sample Rate (fs=${diagnostics.hardwareSampleRateHz}Hz) · Competing FX Stop"
+                    "Dual-Stage Pre-EQ + Post-EQ · 6-Band MBC Upward Expansion · True Sample Rate (fs=${diagnostics.hardwareSampleRateHz}Hz) · Competing FX Stop",
+                    emphasizeLabel = true
                 )
                 DiagnosticRow(
                     "Root Mode (su UID 0)",
                     "Dual-Stage Pre-EQ + Post-EQ · Volatile Offload Bypass & Sinc Resampler (q=7) · Direct 20-Band Q4 Register Bridge",
-                    showBottomBorder = false
+                    showBottomBorder = false,
+                    emphasizeLabel = true
                 )
             }
 
@@ -2537,9 +2541,9 @@ fun SettingsAndDiagnosticsSheet(
                     fontSize = 12.sp,
                     color = palette.onVar
                 )
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilledTonalButton(
                         onClick = {
@@ -2548,7 +2552,7 @@ fun SettingsAndDiagnosticsSheet(
                             exportLauncher.launch("audioeq-settings-$stamp.json")
                         },
                         modifier = Modifier
-                            .weight(1f)
+                            .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .testTag("export_settings_button")
                     ) {
@@ -2565,7 +2569,7 @@ fun SettingsAndDiagnosticsSheet(
                             importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                         },
                         modifier = Modifier
-                            .weight(1f)
+                            .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .testTag("import_settings_button")
                     ) {
@@ -2609,85 +2613,81 @@ fun SettingsAndDiagnosticsSheet(
                 var editingRepo by remember(githubRepo) { mutableStateOf(githubRepo.isBlank()) }
                 var repoDraft by remember(githubRepo) { mutableStateOf(githubRepo) }
 
+                // Compact info block: version + update source, each as small label over value
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(
-                            text = "Installed Version",
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            color = palette.onSurface
-                        )
-                        Text(
-                            text = "v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 12.sp,
-                            color = palette.primary,
-                            modifier = Modifier.testTag("installed_version_text")
-                        )
-                    }
-                    FilledTonalButton(
-                        onClick = {
-                            if (editingRepo && repoDraft.isNotBlank()) {
-                                onSetGithubRepo(repoDraft)
-                                editingRepo = false
-                            }
-                            onCheckGithubUpdates()
-                        },
-                        enabled = githubUpdateState !is GitHubUpdateState.Checking,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("check_github_updates_button")
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (githubUpdateState is GitHubUpdateState.Checking) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(text = "Installed Version", fontSize = 11.sp, color = palette.onVar)
+                            Text(
+                                text = "v${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp,
+                                color = palette.primary,
+                                modifier = Modifier.testTag("installed_version_text")
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Checking…")
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.SystemUpdate,
-                                contentDescription = "Check for updates from GitHub",
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Check updates")
                         }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(text = "Update source", fontSize = 11.sp, color = palette.onVar)
+                            Text(
+                                text = githubRepo.ifBlank { "GitHub repo not configured" },
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp,
+                                color = palette.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = { editingRepo = !editingRepo },
+                        modifier = Modifier.testTag("edit_github_repo_button")
+                    ) {
+                        Icon(
+                            imageVector = if (editingRepo) Icons.Default.Close else Icons.Default.Edit,
+                            contentDescription = "Edit GitHub repository",
+                            tint = palette.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                FilledTonalButton(
+                    onClick = {
+                        if (editingRepo && repoDraft.isNotBlank()) {
+                            onSetGithubRepo(repoDraft)
+                            editingRepo = false
+                        }
+                        onCheckGithubUpdates()
+                    },
+                    enabled = githubUpdateState !is GitHubUpdateState.Checking,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("check_github_updates_button")
                 ) {
-                    Text(
-                        text = if (githubRepo.isNotBlank()) "Repo: $githubRepo" else "GitHub repo not configured",
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontSize = 11.sp,
-                        color = palette.onVar,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp)
-                    )
-                    TextButton(
-                        onClick = { editingRepo = !editingRepo },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("edit_github_repo_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit GitHub repository",
-                            modifier = Modifier.size(14.dp)
+                    if (githubUpdateState is GitHubUpdateState.Checking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (editingRepo) "Hide" else "Configure")
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Checking…", maxLines = 1)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.SystemUpdate,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Check updates", maxLines = 1)
                     }
                 }
 
@@ -3046,40 +3046,73 @@ private fun CustomSeedColorDialog(
 private fun DiagnosticRow(
     label: String,
     value: String,
-    showBottomBorder: Boolean = true
+    showBottomBorder: Boolean = true,
+    emphasizeLabel: Boolean = false
 ) {
     val palette = LocalMonetPalette.current
+    // Decide on the translated text: long or multi-part values get their own line instead of
+    // squeezing the label into "BT-A…".
+    val shownValue = tr(value)
+    val stacked = emphasizeLabel || shownValue.length > 16 || shownValue.contains(" · ")
+    val prose = shownValue.count { it == ' ' } >= 3
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 5.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                color = palette.onVar,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (stacked) {
+            Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp)
-            )
-            Text(
-                text = value,
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
-                color = palette.onSurface,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+                    .fillMaxWidth()
+                    .padding(vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = label,
+                    fontSize = if (emphasizeLabel) 13.sp else 11.sp,
+                    fontWeight = if (emphasizeLabel) FontWeight.SemiBold else FontWeight.Normal,
+                    fontFamily = if (emphasizeLabel) SpaceGroteskFontFamily else null,
+                    color = if (emphasizeLabel) palette.onSurface else palette.onVar,
+                    lineHeight = 15.sp
+                )
+                Text(
+                    text = value,
+                    fontFamily = if (prose) null else JetBrainsMonoFontFamily,
+                    fontWeight = if (prose) FontWeight.Normal else FontWeight.Medium,
+                    fontSize = if (prose) 11.5.sp else 12.sp,
+                    lineHeight = 16.sp,
+                    color = if (emphasizeLabel) palette.onVar else palette.onSurface
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 7.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    color = palette.onVar,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp)
+                )
+                Text(
+                    text = value,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = palette.onSurface,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
         if (showBottomBorder) {
-            HorizontalDivider(color = palette.outlineV.copy(alpha = 0.4f))
+            HorizontalDivider(color = palette.outlineV.copy(alpha = 0.35f))
         }
     }
 }
