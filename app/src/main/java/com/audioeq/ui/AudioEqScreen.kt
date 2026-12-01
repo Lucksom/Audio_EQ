@@ -259,10 +259,13 @@ fun AudioEqScreen(
 
     if (uiState.showSavePresetDialog) {
         SavePresetDialog(
+            customPresets = uiState.presets.filter { it.isCustom },
+            activePresetId = uiState.currentPresetId,
             currentPreampDb = uiState.preampDb,
             currentHighPassHz = uiState.highPassHz,
             onDismiss = { viewModel.setShowSavePresetDialog(false) },
-            onSave = { name -> viewModel.saveCustomPreset(name) }
+            onSave = { name -> viewModel.saveCustomPreset(name) },
+            onOverwrite = { id, name -> viewModel.overwriteCustomPreset(id, name) }
         )
     }
 
@@ -363,6 +366,8 @@ fun AudioEqScreen(
             onSelectSeedHex = viewModel::setSeedHex,
             onSetGithubRepo = viewModel::setGithubRepo,
             onCheckGithubUpdates = { viewModel.checkForGithubUpdates() },
+            onExportSettings = viewModel::exportSettings,
+            onImportSettings = viewModel::importSettings,
             onDismiss = { viewModel.setShowSettingsSheet(false) }
         )
     }

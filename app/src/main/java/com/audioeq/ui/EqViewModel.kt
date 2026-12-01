@@ -1609,6 +1609,69 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
         _showSavePresetDialog.value = false
     }
 
+    /** Overwrites an existing custom preset with the current curve (no new preset is created). */
+    fun overwriteCustomPreset(presetId: String, newName: String? = null) {
+        val s = uiState.value
+        val ok = repository.overwriteCustomPreset(
+            presetId = presetId,
+            name = newName,
+            gainsDb = s.bands.map { it.gainDb },
+            preampDb = s.preampDb,
+            highPassHz = s.highPassHz
+        )
+        val name = repository.presets.value.firstOrNull { it.id == presetId }?.name ?: "preset"
+        _statusBanner.value = if (ok) "Updated preset \"$name\"" else "Could not update preset"
+        _showSavePresetDialog.value = false
+    }
+
+    fun exportSettings(uri: android.net.Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _statusBanner.value = try {
+                val json = repository.exportSettingsJson(com.audioeq.BuildConfig.VERSION_NAME)
+                val out = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
+                    ?: throw java.io.IOException("Cannot open file for writing")
+                out.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                "Settings exported"
+            } catch (e: Exception) {
+                "Export failed: ${e.message ?: e.javaClass.simpleName}"
+            }
+        }
+    }
+
+    /** Restores a backup and restarts the app so every component reloads the imported state. */
+    fun importSettings(uri: android.net.Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            try {
+                val json = app.contentResolver.openInputStream(uri)?.use { input ->
+                    // backups are a few KB; refuse anything absurdly large
+                    val bytes = input.readBytes()
+                    require(bytes.size <= 5 * 1024 * 1024) { "File is too large for a settings backup." }
+                    String(bytes, Charsets.UTF_8)
+                } ?: throw java.io.IOException("Cannot open file")
+                val result = repository.importSettingsJson(json)
+                val msg = "Imported ${result.customPresets} presets, " +
+                    "${result.tableRows} profile entries, ${result.preferences} settings – restarting…"
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show()
+                }
+                kotlinx.coroutines.delay(1200)
+                restartApp(app)
+            } catch (e: Exception) {
+                _statusBanner.value = "Import failed: ${e.message ?: e.javaClass.simpleName}"
+            }
+        }
+    }
+
+    private fun restartApp(app: Application) {
+        val launch = app.packageManager.getLaunchIntentForPackage(app.packageName) ?: return
+        launch.addFlags(
+            android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
+        )
+        app.startActivity(launch)
+        android.os.Process.killProcess(android.os.Process.myPid())
+    }
+
     fun openCalibrationSheet() {
         _showCalibrationSheet.value = true
     }

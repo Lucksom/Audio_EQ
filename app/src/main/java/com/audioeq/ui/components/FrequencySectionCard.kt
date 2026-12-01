@@ -52,7 +52,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -368,11 +370,7 @@ private fun V7VerticalBandSlider(
     val currentEffGain by rememberUpdatedState(effectiveGainDb)
     val currentIntensity by rememberUpdatedState(intensity)
 
-    val activeDbText = if (effectiveGainDb >= 0f) {
-        String.format(Locale.US, "+%.1f", effectiveGainDb)
-    } else {
-        String.format(Locale.US, "%.1f", effectiveGainDb)
-    }
+    val activeDbText = compactBandGainLabel(effectiveGainDb)
     val hasGain = abs(effectiveGainDb) > 0.05f
 
     val knobScale by animateFloatAsState(
@@ -386,14 +384,9 @@ private fun V7VerticalBandSlider(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
+        FitWidthLabel(
             text = activeDbText,
-            fontFamily = JetBrainsMonoFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 10.5.sp,
-            color = if (hasGain) palette.primary else palette.onVar,
-            maxLines = 1,
-            textAlign = TextAlign.Center
+            color = if (hasGain) palette.primary else palette.onVar
         )
 
         BoxWithConstraints(
@@ -882,6 +875,59 @@ fun V7PillSwitch(
                 .shadow(2.dp, CircleShape)
                 .clip(CircleShape)
                 .background(Color.White)
+        )
+    }
+}
+
+/**
+ * Band gain label that fits the narrow 10-band slider column (max. 4 glyphs):
+ * one decimal below 10 dB ("+5.2", "-0.4"), whole numbers from 10 dB on ("+12"), "0" when flat.
+ */
+internal fun compactBandGainLabel(gainDb: Float): String {
+    val rounded = (gainDb * 10f).roundToInt() / 10f
+    return when {
+        rounded == 0f -> "0"
+        abs(rounded) >= 9.95f -> String.format(Locale.US, "%+d", rounded.roundToInt())
+        else -> String.format(Locale.US, "%+.1f", rounded)
+    }
+}
+
+/**
+ * Single-line band value label that shrinks its font until it fits the slider column,
+ * so large system font scales / display sizes do not make neighbouring values overlap.
+ */
+@Composable
+private fun FitWidthLabel(text: String, color: androidx.compose.ui.graphics.Color) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        val maxWidthPx = constraints.maxWidth
+        val baseStyle = TextStyle(
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 10.5.sp,
+            textAlign = TextAlign.Center
+        )
+        // Size for the widest label ("+5.2" / "-0.4") so all columns share one font size.
+        val fitted = remember(maxWidthPx, baseStyle) {
+            var style = baseStyle
+            var guard = 0
+            while (guard++ < 12 &&
+                style.fontSize.value > 6f &&
+                measurer.measure("+8.8", style, maxLines = 1, softWrap = false).size.width > maxWidthPx
+            ) {
+                style = style.copy(fontSize = (style.fontSize.value * 0.92f).sp)
+            }
+            style
+        }
+        Text(
+            text = text,
+            style = fitted,
+            color = color,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
