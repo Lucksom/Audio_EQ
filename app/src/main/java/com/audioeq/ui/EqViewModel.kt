@@ -41,10 +41,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class EqUiState(
+    /** false only for the placeholder before stored settings are combined; never sent to the engine */
+    val isLoaded: Boolean = false,
     val engineMode: EngineMode = EngineMode.LEGACY,
     val operatingMode: OperatingMode = OperatingMode.LEGACY_TIER2_DP,
     val masterEnabled: Boolean = true,
@@ -146,7 +149,7 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
     @Volatile
     private var pendingDesiredMode: EngineMode? = null
 
-    val engineController = AudioEngineController(
+    val engineController = AudioEngineController.obtain(
         context = application,
         shizukuManager = shizukuManager,
         scope = viewModelScope,
@@ -455,6 +458,7 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         EqUiState(
+            isLoaded = true,
             engineMode = p1.engineMode,
             operatingMode = p2.diagnostics.operatingMode,
             masterEnabled = p1.masterEnabled,
@@ -585,7 +589,9 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
-            uiState.collect { state ->
+            // Skip the default placeholder: pushing it would briefly switch a running engine to
+            // Legacy mode with a flat curve (audible glitch when reopening the app).
+            uiState.filter { it.isLoaded }.collect { state ->
                 val allHp = repository.getAllHeadphoneProfiles()
                 val selHp = allHp.find { it.id == state.headphoneProfileId }
                 val effectiveBands = if (state.isEqEnabled) state.bands.map { it.gainDb * state.intensity } else List(state.bands.size) { 0f }
