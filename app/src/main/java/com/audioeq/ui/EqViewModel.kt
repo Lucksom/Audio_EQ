@@ -1653,7 +1653,7 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
                 val msg = "Imported ${result.customPresets} presets, " +
                     "${result.tableRows} profile entries, ${result.preferences} settings – restarting…"
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(app, com.audioeq.ui.l10n.L10n.tr(app, msg), android.widget.Toast.LENGTH_LONG).show()
                 }
                 kotlinx.coroutines.delay(1200)
                 restartApp(app)

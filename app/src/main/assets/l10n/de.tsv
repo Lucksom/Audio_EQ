@@ -1,0 +1,529 @@
+# Audio EQ – German UI translation
+# Format: English<TAB>Deutsch   (\n = line break)
+# Patterns start with ~ :  {} in English matches any text, {1} {2} … insert it (translated if possible)
+# Untranslated text stays English. Keep technical terms (DSP, FFT, Q, dBFS …) as they are.
+
+# ---------- Top bar / header ----------
+Audio EQ	Audio EQ
+All features are off	Alle Funktionen sind aus
+Master power on (disable Equalizer and all effects)	Hauptschalter an (Equalizer und alle Effekte ausschalten)
+Master power off (enable Equalizer and all effects)	Hauptschalter aus (Equalizer und alle Effekte einschalten)
+Settings & Diagnostics	Einstellungen & Diagnose
+Audio tip	Audio-Tipp
+Status update	Statusmeldung
+Dismiss	Schließen
+Shizuku (Su)	Shizuku (Su)
+Root (Su)	Root (Su)
+Shizuku (Shell)	Shizuku (Shell)
+ADB (Shell)	ADB (Shell)
+Legacy	Legacy
+Ready	Bereit
+Initializing	Initialisiere
+Monitoring music players	Überwache Musik-Player
+
+# ---------- Presets ----------
+PRESETS	PRESETS
+Save preset	Preset speichern
+Flat	Linear
+Rock	Rock
+Jazz	Jazz
+Pop	Pop
+Classical	Klassik
+Hip-Hop	Hip-Hop
+Blues	Blues
+Electronic	Elektronisch
+Metal	Metal
+User Curve	Eigene Kurve
+~Delete preset {}	Preset {1} löschen
+Save custom preset	Eigenes Preset speichern
+Enter a new name, or long-press one of your presets to overwrite it with the current curve.	Gib einen neuen Namen ein oder halte eines deiner Presets gedrückt, um es mit der aktuellen Kurve zu überschreiben.
+e.g., Studio Tabla Live	z. B. Studio Tabla Live
+~"{}" exists and will be updated.	„{1}“ existiert bereits und wird aktualisiert.
+YOUR PRESETS	DEINE PRESETS
+Active preset	Aktives Preset
+Update	Aktualisieren
+Save new	Neu speichern
+Cancel	Abbrechen
+~Overwrite "{}"?	„{1}“ überschreiben?
+The saved curve of this preset will be replaced by your current equalizer settings.	Die gespeicherte Kurve dieses Presets wird durch deine aktuellen Equalizer-Einstellungen ersetzt.
+Overwrite	Überschreiben
+~Updated preset "{}"	Preset „{1}“ aktualisiert
+Could not update preset	Preset konnte nicht aktualisiert werden
+
+# ---------- Equalizer card ----------
+Equalizer	Equalizer
+Equalize	Equalizer
+HEADROOM	HEADROOM
+BASS	BASS
+MIDS	MITTEN
+TREBLE	HÖHEN
+AIR	LUFT
+Master is off · all effects disabled	Hauptschalter aus · alle Effekte deaktiviert
+Equalizer is off · Tone & Enhancers active	Equalizer aus · Klang & Enhancer aktiv
+USB Bit-Perfect ON · EQ bypassed	USB Bit-Perfect AN · EQ umgangen
+A/B bypass comparison active	A/B-Bypass-Vergleich aktiv
+Disable Equalizer only	Nur Equalizer ausschalten
+Enable Equalizer	Equalizer einschalten
+Left Channel (10-Band)	Linker Kanal (10 Bänder)
+Right Channel (10-Band)	Rechter Kanal (10 Bänder)
+~{}× intensity	{1}× Intensität
+Phone Speaker	Handy-Lautsprecher
+Speaker	Lautsprecher
+Wired Headphones	Kabelkopfhörer
+Wired HP	Kabel-KH
+Bluetooth Audio	Bluetooth-Audio
+Bluetooth	Bluetooth
+USB DAC	USB-DAC
+
+# ---------- Tone card ----------
+Tone	Klang
+Tilt, intensity and contour	Neigung, Intensität und Kontur
+Bass tilt	Bass-Neigung
+Treble tilt	Höhen-Neigung
+Intensity	Intensität
+Light 0.6×	Leicht 0,6×
+Standard 1.0×	Standard 1,0×
+Deep+ 1.3×	Tief+ 1,3×
+Deep bass	Tiefbass
+Volume contour	Lautstärke-Kontur
+Lifts bass and treble at low volume	Hebt Bass und Höhen bei geringer Lautstärke an
+A/B loudness compare	A/B-Lautheitsvergleich
+Level-matched bypass comparison	Pegelangeglichener Bypass-Vergleich
+
+# ---------- Enhancers ----------
+Audio Enhancers	Audio-Enhancer
+Drag a knob to adjust	Zum Einstellen einen Drehregler ziehen
+Tap an effect to adjust it	Tippe auf einen Effekt, um ihn einzustellen
+Reset	Zurücksetzen
+AUDIO PROFILE	AUDIOPROFIL
+Bass Enhancer	Bass-Enhancer
+Virtual Bass	Virtueller Bass
+Dialogue Enhancer	Dialog-Enhancer
+3D Surround	3D-Surround
+Deep Bass	Tiefbass
+Resonant sub-bass shelf & dynamic kick envelope	Resonanter Subbass-Shelf & dynamische Kick-Hüllkurve
+Low-shelf punch & dynamic transient boost	Low-Shelf-Punch & dynamische Transientenanhebung
+Low-shelf & punch gain	Low-Shelf- & Punch-Verstärkung
+Virtual Bass Synthesizer	Virtueller Bass-Synthesizer
+Psychoacoustic sub-bass for small speakers	Psychoakustischer Subbass für kleine Lautsprecher
+Harmonic overtones	Harmonische Obertöne
+Vocal clarity boost & low-mid mud reduction	Mehr Stimmklarheit & weniger Matsch in den unteren Mitten
+Speech intelligibility	Sprachverständlichkeit
+3D Surround Virtualizer	3D-Surround-Virtualizer
+Binaural soundstage & crossfeed	Binaurale Bühne & Crossfeed
+Soundstage width	Bühnenbreite
+Off	Aus
+Manual module control without profile presets	Manuelle Modulsteuerung ohne Profil-Vorgaben
+Manual	Manuell
+Dynamic	Dynamisch
+Adaptive real-time Movie & Music steering across output routes	Adaptive Echtzeit-Steuerung für Film & Musik über alle Ausgabewege
+Adaptive	Adaptiv
+Video	Video
+Binaural 3D surround & speech clarity boost	Binauraler 3D-Surround & klarere Sprache
+Cinema 3D	Kino 3D
+Music	Musik
+Direct acoustic fidelity across Speaker, Headphones & Bluetooth	Direkte Klangtreue über Lautsprecher, Kopfhörer & Bluetooth
+Hi-Fi	Hi-Fi
+Voice	Sprache
+Vocal formant emphasis & speech intelligibility clarity	Betonung der Stimmformanten & bessere Sprachverständlichkeit
+Vocal	Stimme
+Internal Stereo Speakers	Interne Stereolautsprecher
+Wired Headphones / Line-Out	Kabelkopfhörer / Line-Out
+USB Hi-Res DAC / Line-Out	USB-Hi-Res-DAC / Line-Out
+Bluetooth Audio (A2DP)	Bluetooth-Audio (A2DP)
+Adaptive Speaker Stage	Adaptive Lautsprecher-Bühne
+Adaptive Binaural Stage (Bluetooth)	Adaptive binaurale Bühne (Bluetooth)
+Adaptive Binaural Stage (1.0·Movie + 0.35·Music)	Adaptive binaurale Bühne (1,0·Film + 0,35·Musik)
+Cinema Wide Crosstalk Canceller	Kino-Breitbild-Übersprechunterdrückung
+Cinema 3D Binaural (Bluetooth)	Kino 3D binaural (Bluetooth)
+Mode 2 Binaural HRTF (±35°, τ=0.302 ms / 14 samples)	Modus 2 binaurale HRTF (±35°, τ=0,302 ms / 14 Samples)
+Hi-Fi Stereo Reference (Speaker)	Hi-Fi-Stereoreferenz (Lautsprecher)
+Hi-Fi Direct Stereo (Bluetooth)	Hi-Fi Direkt-Stereo (Bluetooth)
+Direct Hi-Fi Stereo Path	Direkter Hi-Fi-Stereopfad
+Center-Channel Vocal Focus	Stimmfokus auf den Center-Kanal
+Vocal Clarity Focus (Bluetooth)	Fokus Stimmklarheit (Bluetooth)
+Zero-Phase Vocal Clarity	Nullphasen-Stimmklarheit
+Manual Module Control	Manuelle Modulsteuerung
+Shifts upper-bass warmth downward	Verschiebt die Wärme des oberen Basses nach unten
+Tightens lower-harmonic fundamental	Strafft den Grundton der unteren Harmonischen
+Increases lower-band filter density	Erhöht die Filterdichte im unteren Band
+Smooths transition between bass and vocal fundamentals	Glättet den Übergang zwischen Bass und Stimmgrundtönen
+Refines lower midrange articulation	Verfeinert die Artikulation der unteren Mitten
+Anchors reference midrange pivot	Verankert den Referenz-Mittenpunkt
+Bridges lower-mids to fixed upper-mid band	Verbindet untere Mitten mit dem festen oberen Mittenband
+Stage A: 38 Hz resonant DC low-shelf (Q=0.90, +4.5 dB offset)	Stufe A: 38-Hz-Resonanz-Low-Shelf (Q=0,90, +4,5 dB Offset)
+Stage B: 47 Hz sub-bass fundamental peak (Q=1.15, +3.5 dB)	Stufe B: 47-Hz-Subbass-Grundtonpeak (Q=1,15, +3,5 dB)
+210 Hz anti-mud pocket (-2.5 dB, Q=1.40) for vocal clarity	210-Hz-Anti-Matsch-Senke (−2,5 dB, Q=1,40) für Stimmklarheit
+
+# ---------- Subwoofer ----------
+Subwoofer Engine	Subwoofer-Engine
+Subwoofer	Subwoofer
+Deep sub-bass synthesizer & cabinet air slam	Tiefer Subbass-Synthesizer & Gehäuse-Luftdruck
+Cabinet drive & port slam	Gehäuse-Antrieb & Port-Druck
+Sub-octave synthesizer	Suboktav-Synthesizer
+Low-pass crossover	Tiefpass-Frequenzweiche
+Fletcher-Munson equal-loudness	Fletcher-Munson-Gehörrichtige Lautstärke
+Scales sub-port pressure at lower levels	Passt den Sub-Druck bei geringer Lautstärke an
+~{}% mix	{1} % Mix
+
+# ---------- AutoEq card ----------
+AutoEq	AutoEq
+AUTOEQ	AUTOEQ
+Clear	Leeren
+ParametricEQ (Engine)	ParametricEQ (Engine)
+FixedBandEQ (10 sliders)	FixedBandEQ (10 Regler)
+Search AutoEq	AutoEq durchsuchen
+~Applied: {} ({})	Angewendet: {1} ({2})
+~{} profiles	{1} Profile
+Download database	Datenbank herunterladen
+Native 5-band Equalizer active: AutoEq accuracy is low.	Nativer 5-Band-Equalizer aktiv: AutoEq ist hier ungenau.
+Note: One or more bands exceeded ±12 dB and were clamped; negative preamp applied.	Hinweis: Mindestens ein Band lag über ±12 dB und wurde begrenzt; negativer Preamp angewendet.
+~No matching earphones or headphones found for "{}"	Keine passenden Ohr- oder Kopfhörer für „{1}“ gefunden
+All	Alle
+In-ear	In-Ear
+Over-ear	Over-Ear
+Earbud	Earbud
+Headphones	Kopfhörer
+Earphones	Ohrhörer
+Earbuds	Earbuds
+Downloading AutoEq INDEX.md...	Lade AutoEq INDEX.md herunter …
+Parsing entries...	Werte Einträge aus …
+~Saving {} profiles...	Speichere {1} Profile …
+~Ready ({} profiles)	Bereit ({1} Profile)
+Off (No Profile)	Aus (kein Profil)
+Bypass	Bypass
+None	Keins
+Cleared AutoEq profile	AutoEq-Profil entfernt
+~Updated AutoEq database ({} profiles)	AutoEq-Datenbank aktualisiert ({1} Profile)
+~AutoEq update failed: {}	AutoEq-Aktualisierung fehlgeschlagen: {1}
+~Could not apply AutoEq for {}: {}	AutoEq für {1} konnte nicht angewendet werden: {2}
+ (±12 dB band limit clamped)	 (±12-dB-Bandgrenze begrenzt)
+Imported PEQ	Importierter PEQ
+No valid ParametricEQ or GraphicEQ lines found.	Keine gültigen ParametricEQ- oder GraphicEQ-Zeilen gefunden.
+No filters found: wrong file?	Keine Filter gefunden: falsche Datei?
+Custom Import	Eigener Import
+User Text	Benutzertext
+User Content	Benutzerinhalt
+
+# ---------- Sound calibration sheet ----------
+Sound Calibration (Acoustic Layer)	Klangkalibrierung (akustische Ebene)
+~Sits under your 10 taste sliders · Active route: {}	Liegt unter deinen 10 Geschmacksreglern · Aktiver Ausgang: {1}
+Approximate	Näherung
+1. AutoEq Headphone Correction	1. AutoEq-Kopfhörerkorrektur
+~Active: {} ({})	Aktiv: {1} ({2})
+Refresh AutoEq Index	AutoEq-Index aktualisieren
+Limited, using saved data	Eingeschränkt, nutze gespeicherte Daten
+Offline starter cache active	Offline-Startcache aktiv
+Graphic EQ approximation	Grafische EQ-Näherung
+~Suggested for {}	Vorschlag für {1}
+Apply	Anwenden
+Correction Strength	Korrekturstärke
+~{}% (Default 80%)	{1} % (Standard 80 %)
+~{}% (Default 70%)	{1} % (Standard 70 %)
+Full Range Boost (+10 dB limit active)	Vollbereichs-Anhebung (+10-dB-Grenze aktiv)
+Full range raises boost cap from +6 dB to +10 dB	Vollbereich hebt die Anhebungsgrenze von +6 dB auf +10 dB
+Target Tilt Knobs (Pre-Limit)	Zielneigung (vor dem Limiter)
+Reset Tilt	Neigung zurücksetzen
+Bass Shelf (105 Hz, Q 0.7)	Bass-Shelf (105 Hz, Q 0,7)
+Treble Shelf (6 kHz, Q 0.7)	Höhen-Shelf (6 kHz, Q 0,7)
+~31-Band Correction Curve ({})	31-Band-Korrekturkurve ({1})
+Search	Suchen
+Search earphones, earbuds, or headphones	Ohrhörer, Earbuds oder Kopfhörer suchen
+Selected	Ausgewählt
+~AutoEq GitHub Repository ({} models indexed)	AutoEq-GitHub-Repository ({1} Modelle indiziert)
+Download AutoEq profile	AutoEq-Profil herunterladen
+Import Text	Text importieren
+Export EQ Text	EQ-Text exportieren
+Export Copy	Kopie exportieren
+Profile Name	Profilname
+e.g., Custom Oratory1990	z. B. Eigenes Oratory1990
+Paste ParametricEQ.txt or GraphicEQ: line	ParametricEQ.txt oder GraphicEQ:-Zeile einfügen
+Apply Imported Correction	Importierte Korrektur anwenden
+2. Speaker Self-Calibration	2. Lautsprecher-Selbstkalibrierung
+3 sweeps at -18 dBFS · 20 ms IR window · 200 Hz–10 kHz	3 Sweeps bei −18 dBFS · 20-ms-IR-Fenster · 200 Hz–10 kHz
+Speaker Correction Strength	Lautsprecher-Korrekturstärke
+Measured vs Corrected Speaker Curve (200 Hz–10 kHz)	Gemessene vs. korrigierte Lautsprecherkurve (200 Hz–10 kHz)
+Run Speaker Sweep	Lautsprecher-Sweep starten
+Measuring...	Messe …
+Run 3-Sweep Cal	3-Sweep-Kalibrierung starten
+3. Personal Hearing Curve (Per-Ear)	3. Persönliche Hörkurve (pro Ohr)
+In-app tone test per ear (±6 dB cap, 0.5x strength). Not a medical test.	Tontest in der App pro Ohr (max. ±6 dB, halbe Stärke). Kein medizinischer Test.
+Personal Hearing Test	Persönlicher Hörtest
+Hide Per-Ear Tone Sliders	Regler pro Ohr ausblenden
+Configure Per-Ear Tone Curve	Tonkurve pro Ohr einstellen
+Left Ear	Linkes Ohr
+Right Ear	Rechtes Ohr
+Profile data: AutoEq (MIT License)	Profildaten: AutoEq (MIT-Lizenz)
+~Measurements by {}. AutoEq profiles are fetched on demand and evaluated at 44.1 kHz.	Messungen von {1}. AutoEq-Profile werden bei Bedarf geladen und bei 44,1 kHz ausgewertet.
+Unplug headphones or disconnect Bluetooth so Built-in Speaker is active.	Kopfhörer abziehen oder Bluetooth trennen, damit der eingebaute Lautsprecher aktiv ist.
+Safety check: Please lower media volume to 60% or below before starting sweep.	Sicherheitsprüfung: Bitte die Medienlautstärke vor dem Sweep auf 60 % oder weniger senken.
+Measuring ambient room noise floor (1 s)...	Messe Raum-Grundrauschen (1 s) …
+~Running exponential sweep {} of 3 (-18 dBFS)...	Exponentieller Sweep {1} von 3 (−18 dBFS) …
+Microphone permission (RECORD_AUDIO) is required for speaker calibration.	Für die Lautsprecherkalibrierung wird die Mikrofon-Berechtigung (RECORD_AUDIO) benötigt.
+Deconvolving 20 ms IR window & verifying RMS improvement...	Entfalte 20-ms-IR-Fenster & prüfe RMS-Verbesserung …
+Calibration complete	Kalibrierung abgeschlossen
+~Verified for {}: RMS error improved by {}% (200 Hz–8 kHz).	Geprüft für {1}: RMS-Fehler um {2} % verbessert (200 Hz–8 kHz).
+~Discarded: RMS improvement ({}%) was below the 20% threshold.	Verworfen: RMS-Verbesserung ({1} %) lag unter der 20-%-Schwelle.
+~Playing log sweep {}/3 at -18 dBFS…	Spiele Log-Sweep {1}/3 bei −18 dBFS …
+~Deconvolving impulse response {}/3 (20 ms Hann window)…	Entfalte Impulsantwort {1}/3 (20-ms-Hann-Fenster) …
+Speaker calibration complete (200 Hz–10 kHz, 1/3-octave smoothed).	Lautsprecherkalibrierung abgeschlossen (200 Hz–10 kHz, Terz-geglättet).
+Calibrated 3 sweeps · ±6 dB max boost / −10 dB max cut	3 Sweeps kalibriert · max. +6 dB Anhebung / −10 dB Absenkung
+Starting log sweep calibration…	Starte Log-Sweep-Kalibrierung …
+~Speaker calibrated: {}	Lautsprecher kalibriert: {1}
+
+# ---------- Mode selector ----------
+Mode capability and setup details	Fähigkeiten und Einrichtung des Modus
+~{}-Band PCHIP Ready	{1}-Band-PCHIP bereit
+~Basic Engine ({}-Band)	Basis-Engine ({1} Bänder)
+~Shizuku Ready ({}) · Applied	Shizuku bereit ({1}) · Angewendet
+~Shizuku Ready ({}) · Sync DUMP	Shizuku bereit ({1}) · DUMP synchronisieren
+~Root Active ({}) · Applied	Root aktiv ({1}) · Angewendet
+ADB DUMP Granted · Applied	ADB-DUMP erteilt · Angewendet
+Sync Shizuku	Shizuku synchronisieren
+Copy ADB command	ADB-Befehl kopieren
+Copy ADB DUMP Grant Command	ADB-DUMP-Freigabebefehl kopieren
+Bluetooth Absolute Volume	Bluetooth-Absolutlautstärke
+BT Absolute Volume Disabled (Contour Active)	BT-Absolutlautstärke aus (Kontur aktiv)
+Disable BT Absolute Volume via su	BT-Absolutlautstärke per su abschalten
+Global · No ADB/Root	Global · ohne ADB/Root
+All Sessions	Alle Sessions
+APK-Only su	su nur per APK
+ADB / Shizuku	ADB / Shizuku
+Root	Root
+Legacy Mode	Legacy-Modus
+Zero-Permission · Global Output Mix (Session 0)	Ohne Berechtigungen · globaler Ausgabemix (Session 0)
+Legacy (Global)	Legacy (global)
+Standard non-root global output mode. Applies effects directly to the device global audio output (session 0) everywhere without tracking any apps or sessions.	Standard-Modus ohne Root. Wendet die Effekte direkt auf die globale Audioausgabe des Geräts an (Session 0), überall und ohne Apps oder Sessions zu verfolgen.
+AudioFlinger Session Hook + Dynamic Sample Rate (fs)	AudioFlinger-Session-Hook + dynamische Abtastrate (fs)
+Shizuku Global	Shizuku global
+Uses DUMP privilege via Shizuku/ADB to discover all AudioFlinger sessions, read real hardware sample rate (44.1/48/96 kHz) for dynamic biquad recalculation, and inspect Bluetooth A2DP codecs.	Nutzt die DUMP-Berechtigung über Shizuku/ADB, um alle AudioFlinger-Sessions zu finden, die echte Hardware-Abtastrate (44,1/48/96 kHz) für die dynamische Biquad-Neuberechnung zu lesen und Bluetooth-A2DP-Codecs zu prüfen.
+Root Mode	Root-Modus
+HAL Register Q4 Write + Session 0 + System EQ Guard	HAL-Register-Q4-Schreiben + Session 0 + System-EQ-Schutz
+Root HAL	Root-HAL
+Full su access: attaches to Global Mix Session 0, writes 20-band signed Q4 registers to hardware SoundFX HAL, isolates conflicting system equalizers, and manages BT Absolute Volume.	Voller su-Zugriff: hängt sich an den globalen Mix (Session 0), schreibt 20-Band-Q4-Register in den Hardware-SoundFX-HAL, isoliert konkurrierende System-Equalizer und steuert die BT-Absolutlautstärke.
+Root · Global DSP	Root · globales DSP
+Shizuku · Global DSP	Shizuku · globales DSP
+Legacy · 31-Band DP	Legacy · 31-Band-DP
+Legacy · 5-Band EQ	Legacy · 5-Band-EQ
+Standard Engine · Awaiting Privilege	Standard-Engine · warte auf Berechtigung
+Auto (31-Band DP)	Auto (31-Band-DP)
+Uses 31-Band DynamicsProcessing on Global Output (Session 0) with automatic Native 5-Band FX fallback if unavailable	Nutzt 31-Band-DynamicsProcessing auf der globalen Ausgabe (Session 0), mit automatischem Rückfall auf native 5-Band-FX, falls nicht verfügbar
+Native 5-Band FX	Native 5-Band-FX
+Uses Equalizer + BassBoost + Virtualizer + LoudnessEnhancer directly on Global Output (Session 0)	Nutzt Equalizer + BassBoost + Virtualizer + LoudnessEnhancer direkt auf der globalen Ausgabe (Session 0)
+31-Band DP Only	Nur 31-Band-DP
+Prioritizes 31-Band DynamicsProcessing on Global Output (Session 0) with 5-Band FX fallback if unavailable	Bevorzugt 31-Band-DynamicsProcessing auf der globalen Ausgabe (Session 0), mit 5-Band-FX als Rückfall, falls nicht verfügbar
+
+# ---------- Mode status banners ----------
+~ADB / Shizuku applied — {} active	ADB / Shizuku angewendet — {1} aktiv
+Applying Shizuku permission — please allow prompt	Fordere Shizuku-Berechtigung an — bitte die Abfrage erlauben
+Shizuku service is not running — tap 'Open Shizuku App' to start it	Der Shizuku-Dienst läuft nicht — tippe auf „Shizuku-App öffnen“, um ihn zu starten
+Shizuku is not installed — tap 'Install Shizuku' or grant DUMP via ADB	Shizuku ist nicht installiert — tippe auf „Shizuku installieren“ oder erteile DUMP per ADB
+Legacy mode active	Legacy-Modus aktiv
+~Shizuku Root ({}) applied — Root engine active	Shizuku Root ({1}) angewendet — Root-Engine aktiv
+~Shizuku permission applied — {} active	Shizuku-Berechtigung erteilt — {1} aktiv
+Applying Root (su) permission…	Fordere Root-Berechtigung (su) an …
+~Root ({}) applied — Root engine active	Root ({1}) angewendet — Root-Engine aktiv
+Waiting for Shizuku / Root (su) permission…	Warte auf Shizuku- / Root-Berechtigung (su) …
+Root mode active — awaiting su response (standard EQ active)	Root-Modus aktiv — warte auf su-Antwort (Standard-EQ aktiv)
+~Root (su) not detected — using {} ({})	Root (su) nicht gefunden — verwende {1} ({2})
+Opening Shizuku permission prompt…	Öffne Shizuku-Berechtigungsabfrage …
+Opening Shizuku app…	Öffne Shizuku-App …
+Opening Shizuku download page…	Öffne Shizuku-Downloadseite …
+~Shizuku Root ({}) active & synced	Shizuku Root ({1}) aktiv & synchronisiert
+~Shizuku ({}) connected & active	Shizuku ({1}) verbunden & aktiv
+~Added {} to music packages whitelist	{1} zur Musik-App-Liste hinzugefügt
+Music filter cleared — auto-detecting all media players	Musikfilter geleert — alle Medien-Player werden automatisch erkannt
+~{} profile adapted for {} (PEAK={}, VOLMAX={})	Profil {1} angepasst für {2} (PEAK={3}, VOLMAX={4})
+Permission needed	Berechtigung erforderlich
+Shizuku stopped	Shizuku gestoppt
+ADB Shell (DUMP granted)	ADB-Shell (DUMP erteilt)
+
+# ---------- Settings sheet ----------
+DSP Engine Settings & Diagnostics	DSP-Engine: Einstellungen & Diagnose
+Close Settings	Einstellungen schließen
+Settings	Einstellungen
+AUDIO ENGINE	AUDIO-ENGINE
+Global EQ, no ADB or root	Globaler EQ, ohne ADB oder Root
+Shell-level audio access	Audiozugriff auf Shell-Ebene
+Full DSP control through su	Volle DSP-Kontrolle per su
+Legacy Global Output Engine	Legacy-Engine für globale Ausgabe
+Applied · Re-sync	Angewendet · Neu synchronisieren
+Verify & Apply (su)	Prüfen & anwenden (su)
+Connect Shizuku	Shizuku verbinden
+~Privilege: {}	Berechtigung: {1}
+Applied	Angewendet
+~Privilege: Root (su) pending approval ({})	Berechtigung: Root (su) wartet auf Freigabe ({1})
+~Shizuku: {} ({})	Shizuku: {1} ({2})
+Disable Bluetooth absolute volume	Bluetooth-Absolutlautstärke abschalten
+Separates phone & headset volume so ISO 226 loudness contour tracks real listening level	Trennt Handy- und Headset-Lautstärke, damit die ISO-226-Lautheitskontur dem echten Hörpegel folgt
+Applies only to this app's audio processing. Nothing is flashed or written to system partitions.	Betrifft nur die Audioverarbeitung dieser App. Es wird nichts geflasht oder in Systempartitionen geschrieben.
+ADVANCED AUDIO TRACKING (MUSIC APPS ONLY)	ERWEITERTE AUDIO-ERKENNUNG (NUR MUSIK-APPS)
+Music apps only (Advanced tracking)	Nur Musik-Apps (erweiterte Erkennung)
+Detects music players via Root / ADB / Shizuku & notifications; ignores system, calls & non-music apps	Erkennt Musik-Player über Root / ADB / Shizuku & Benachrichtigungen; ignoriert System, Anrufe & andere Apps
+Notification access (Media player detection)	Benachrichtigungszugriff (Erkennung von Medien-Playern)
+Active · Tracking active media player notifications	Aktiv · Benachrichtigungen aktiver Medien-Player werden erkannt
+Optional · Enable notification access to identify media players	Optional · Benachrichtigungszugriff erlauben, um Medien-Player zu erkennen
+Active	Aktiv
+Enable	Aktivieren
+Detected Music Player	Erkannter Musik-Player
+CHANNEL BALANCE & DUAL-CHANNEL EQ	KANALBALANCE & ZWEIKANAL-EQ
+Independent left / right 10-band EQ	Getrennter 10-Band-EQ für links / rechts
+Compensates unequal drivers or per-ear preference	Gleicht ungleiche Treiber oder Vorlieben pro Ohr aus
+Center (0.0 dB)	Mitte (0,0 dB)
+L/R channel balance	Kanalbalance L/R
+RENDERER & USB DAC	RENDERER & USB-DAC
+93.8 Hz/bin (512 FFT) · Android default low-latency window	93,8 Hz/Bin (512 FFT) · Android-Standardfenster mit niedriger Latenz
+46.9 Hz/bin (1024 FFT) · Balanced sub-bass & fast transient snap	46,9 Hz/Bin (1024 FFT) · ausgewogener Subbass & schnelle Transienten
+23.4 Hz/bin (2048 FFT) · Precision 1/3-octave bass & mud separation	23,4 Hz/Bin (2048 FFT) · präziser Terz-Bass & Trennung von Matsch
+STFT Frame Duration (FFT Resolution)	STFT-Framedauer (FFT-Auflösung)
+Compatibility mode (10 bands)	Kompatibilitätsmodus (10 Bänder)
+Use 10 pre-EQ bands instead of 31-band PCHIP	10 Pre-EQ-Bänder statt 31-Band-PCHIP verwenden
+Transient mode (5 ms ultra-short override)	Transientenmodus (5-ms-Kurzfenster)
+Overrides STFT window to 5 ms favoring maximum transient speed	Setzt das STFT-Fenster auf 5 ms für maximale Transientengeschwindigkeit
+USB DAC bit-perfect mode (Android 14+)	USB-DAC-Bit-Perfect-Modus (Android 14+)
+Bit-perfect ON, EQ bypassed	Bit-Perfect AN, EQ umgangen
+Bypasses OS mixer and EQ for USB DAC	Umgeht System-Mixer und EQ für den USB-DAC
+Legacy mode applies EQ universally to all apps (no Root/Shizuku session isolation). Select device apps below for ADB/Shizuku or Root mode.	Der Legacy-Modus wendet den EQ auf alle Apps an (keine Session-Trennung per Root/Shizuku). Wähle unten Apps für den ADB/Shizuku- oder Root-Modus.
+Auto-detecting music & media players on this device. Other apps (browsers, games, calls) receive no effect. Tap apps below to restrict strictly to your chosen apps.	Musik- & Medien-Player auf diesem Gerät werden automatisch erkannt. Andere Apps (Browser, Spiele, Anrufe) bleiben unbeeinflusst. Tippe unten auf Apps, um nur diese zu bearbeiten.
+~Equalizer and enhancers strictly affect only the {} selected device app(s) below in Root/Shizuku mode. All other apps receive zero effect.	Equalizer und Enhancer wirken im Root/Shizuku-Modus nur auf die {1} unten ausgewählten App(s). Alle anderen Apps bleiben unbeeinflusst.
+Process music apps only	Nur Musik-Apps bearbeiten
+Universal apply active in Legacy mode; enforced in ADB/Shizuku & Root	Im Legacy-Modus wirkt es überall; erzwungen wird es in ADB/Shizuku & Root
+Bypasses all audio effects for non-music or unselected apps	Keine Audioeffekte für andere oder nicht ausgewählte Apps
+Mode: Auto-Detect All Media Apps	Modus: alle Medien-Apps automatisch erkennen
+~Selected Device Apps ({})	Ausgewählte Apps ({1})
+~Clear ({})	Leeren ({1})
+Search device apps	Apps auf dem Gerät suchen
+Clear search	Suche leeren
+Loading installed apps on this device…	Lade installierte Apps …
+~No installed app matched "{}".	Keine installierte App passt zu „{1}“.
+Add package	Paket hinzufügen
+~Add "{}"	„{1}“ hinzufügen
+ENGINE MODE ACCESSIBILITY & ASSIGNED PROCESSES	ENGINE-MODI & ZUGEORDNETE PROZESSE
+Legacy Mode (Zero ADB/Root)	Legacy-Modus (ohne ADB/Root)
+Global Output Mix (Session 0) · 3-Stage Deep Bass · 31-Band DP (with Native 5-Band FX fallback)	Globaler Ausgabemix (Session 0) · 3-stufiger Tiefbass · 31-Band-DP (mit nativem 5-Band-FX-Rückfall)
+ADB / Shizuku Mode (UID 2000)	ADB / Shizuku-Modus (UID 2000)
+Root Mode (su UID 0)	Root-Modus (su UID 0)
+Dual-Stage Pre-EQ + Post-EQ · Volatile Offload Bypass & Sinc Resampler (q=7) · Direct 20-Band Q4 Register Bridge	Zweistufiger Pre-EQ + Post-EQ · flüchtiger Offload-Bypass & Sinc-Resampler (q=7) · direkte 20-Band-Q4-Registerbrücke
+HARDWARE & AUDIO EFFECT DIAGNOSTICS	HARDWARE- & AUDIOEFFEKT-DIAGNOSE
+Not Supported	Nicht unterstützt
+Active (10 bands)	Aktiv (10 Bänder)
+Active (31 bands)	Aktiv (31 Bänder)
+Active (96-Byte 20-Band Signed Q4)	Aktiv (96 Byte, 20 Bänder, signed Q4)
+Detected (Standby)	Erkannt (Standby)
+Not Present (Software DP Active)	Nicht vorhanden (Software-DP aktiv)
+Not Granted	Nicht erteilt
+None / System Default	Keiner / Systemstandard
+Active OperatingMode	Aktiver Betriebsmodus
+DynamicsProcessing API 28+	DynamicsProcessing API 28+
+Hardware Sample Rate (fs)	Hardware-Abtastrate (fs)
+Endpoint Peak Ceiling (Q8)	Spitzenpegel-Grenze am Ausgang (Q8)
+Endpoint Makeup (VOLMAX)	Ausgangs-Makeup (VOLMAX)
+~{} (Unity = 32)	{1} (Einheit = 32)
+Hardware DSP Bridge	Hardware-DSP-Brücke
+System Dual-EQ Guard	Schutz vor doppeltem System-EQ
+Active (Volatile Shell)	Aktiv (flüchtige Shell)
+Software Isolated	Software-isoliert
+BT Absolute Volume Bypass	BT-Absolutlautstärke-Bypass
+Disabled (Contour Active)	Deaktiviert (Kontur aktiv)
+System Default	Systemstandard
+Avg Binder Write Cost	Durchschn. Binder-Schreibaufwand
+Virtualizer Support	Virtualizer-Unterstützung
+Supported (>234 Hz)	Unterstützt (>234 Hz)
+Legacy Tier 1 Native Bands	Native Legacy-Bänder (Stufe 1)
+5 bands (60/230/910/3600/14000 Hz)	5 Bänder (60/230/910/3600/14000 Hz)
+Legacy Mix / Session Status	Legacy-Mix / Session-Status
+Vendor Offload EQ	Hersteller-Offload-EQ
+Detected (Offload-Safe)	Erkannt (offload-sicher)
+Not Detected	Nicht erkannt
+Global Session 0 Mix	Globaler Session-0-Mix
+Supported	Unterstützt
+ADB DUMP Permission	ADB-DUMP-Berechtigung
+Granted	Erteilt
+Shizuku Service	Shizuku-Dienst
+Root su Binary	Root-su-Binary
+Music-Only Tracking	Nur-Musik-Erkennung
+Strict (Selected/Music Apps Only)	Strikt (nur ausgewählte/Musik-Apps)
+Disabled (All Apps)	Deaktiviert (alle Apps)
+Notification Media Access	Medienzugriff über Benachrichtigungen
+Tracked Music Players	Erkannte Musik-Player
+Connected Device Key	Schlüssel des verbundenen Geräts
+Bluetooth Codec	Bluetooth-Codec
+Active Audio Sessions	Aktive Audio-Sessions
+KEEP EQUALIZER ALIVE	EQUALIZER AM LAUFEN HALTEN
+Battery optimization	Akku-Optimierung
+Exempt Audio EQ so background sessions never drop	Audio EQ ausnehmen, damit Hintergrund-Sessions nie abbrechen
+Use knobs instead of sliders	Drehregler statt Schieberegler
+Replaces enhancer & subwoofer sliders with rotary knobs (0 = off)	Ersetzt die Enhancer- & Subwoofer-Schieberegler durch Drehregler (0 = aus)
+APPEARANCE	DARSTELLUNG
+Theme	Design
+Light, dark, or follow system	Hell, dunkel oder wie das System
+System	System
+Light	Hell
+Dark	Dunkel
+Dynamic color	Dynamische Farben
+Material You palette generated from seed color	Material-You-Palette aus einer Grundfarbe
+From wallpaper	Vom Hintergrundbild
+Pick custom seed color	Eigene Grundfarbe wählen
+Tonal palette	Tonpalette
+~Seed {} · hue {}°	Grundfarbe {1} · Farbton {2}°
+Primary	Primär
+Secondary	Sekundär
+Tertiary	Tertiär
+Custom Monet seed color	Eigene Monet-Grundfarbe
+~Hue ({}°)	Farbton ({1}°)
+~Chroma ({}%)	Sättigung ({1} %)
+Apply Seed	Farbe übernehmen
+BACKUP & RESTORE	SICHERN & WIEDERHERSTELLEN
+Save all your presets, per-device profiles, enhancer, subwoofer and calibration settings to a file, or restore them from one.	Sichere alle Presets, Geräteprofile, Enhancer-, Subwoofer- und Kalibrierungseinstellungen in eine Datei oder stelle sie daraus wieder her.
+Export	Exportieren
+Import	Importieren
+Import settings?	Einstellungen importieren?
+Presets and device profiles from the file are added, or replace the same preset/device already on this phone. Nothing else is deleted. The app restarts afterwards.	Presets und Geräteprofile aus der Datei werden hinzugefügt oder ersetzen dasselbe Preset/Gerät auf diesem Handy. Sonst wird nichts gelöscht. Danach startet die App neu.
+Settings exported	Einstellungen exportiert
+~Export failed: {}	Export fehlgeschlagen: {1}
+~Import failed: {}	Import fehlgeschlagen: {1}
+~Imported {} presets, {} profile entries, {} settings – restarting…	{1} Presets, {2} Profileinträge und {3} Einstellungen importiert – Neustart …
+Cannot open file for writing	Datei kann nicht zum Schreiben geöffnet werden
+Cannot open file	Datei kann nicht geöffnet werden
+File is too large for a settings backup.	Die Datei ist zu groß für eine Einstellungssicherung.
+File is not valid JSON.	Die Datei ist kein gültiges JSON.
+This file is not an Audio EQ settings backup.	Diese Datei ist keine Audio-EQ-Einstellungssicherung.
+~Backup format version {} is not supported by this app version.	Sicherungsformat Version {1} wird von dieser App-Version nicht unterstützt.
+APP UPDATES (GITHUB)	APP-UPDATES (GITHUB)
+Installed Version	Installierte Version
+Checking…	Prüfe …
+Check for updates from GitHub	Auf GitHub nach Updates suchen
+Check updates	Nach Updates suchen
+~Repo: {}	Repo: {1}
+GitHub repo not configured	GitHub-Repo nicht eingerichtet
+Edit GitHub repository	GitHub-Repository bearbeiten
+Hide	Ausblenden
+Configure	Einrichten
+GitHub Repository (owner/repo)	GitHub-Repository (Besitzer/Repo)
+Save & Check	Speichern & prüfen
+~Update available: {}	Update verfügbar: {1}
+Download update APK	Update-APK herunterladen
+View GitHub release	GitHub-Release ansehen
+~You're up to date ({})	Du bist auf dem neuesten Stand ({1})
+No release notes provided for this build.	Für diesen Build gibt es keine Versionshinweise.
+Network error while checking GitHub releases.	Netzwerkfehler beim Prüfen der GitHub-Releases.
+Media	Medien
+~{} icon	Symbol {1}
+
+# ---------- Root dialog ----------
+Root Mode Notice	Hinweis zum Root-Modus
+Root Mode (APK-Only Helper)	Root-Modus (Helfer nur per APK)
+In Deep Optimization v5, Root Mode is 100% APK-only: it never flashes modules or edits /system or /vendor partitions.	Der Root-Modus arbeitet zu 100 % innerhalb der APK: Er flasht keine Module und verändert weder /system noch /vendor.
+• Starts a lightweight helper process via su for global audio session discovery without needing a PC/ADB session.\n• Enables automatic Start-on-Boot (F12) and Bluetooth codec readout (F10).\n• Can toggle 'Disable Bluetooth Absolute Volume' so the ISO 226 volume contour receives volume-scaled audio.	• Startet per su einen schlanken Hilfsprozess, der globale Audio-Sessions findet, ohne PC/ADB-Sitzung.\n• Ermöglicht automatischen Start beim Booten (F12) und das Auslesen des Bluetooth-Codecs (F10).\n• Kann „Bluetooth-Absolutlautstärke abschalten“ umschalten, damit die ISO-226-Lautstärkekontur lautstärkeskaliertes Audio erhält.
+Enable Root Helper	Root-Helfer aktivieren
+Use Legacy Mode	Legacy-Modus verwenden
+
+# ---------- Notification & tracking ----------
+Equalizer Active Status	Equalizer-Status
+Persistent status notification while Audio EQ is running	Dauerhafte Statusbenachrichtigung, solange Audio EQ läuft
+~Equalizer Running · {}	Equalizer läuft · {1}
+Turn Off	Ausschalten
+Universal (All Audio)	Universell (alles Audio)
+All Audio Sessions	Alle Audio-Sessions
+No active music session	Keine aktive Musik-Session
+Music Player	Musik-Player
