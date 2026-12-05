@@ -1,8 +1,11 @@
 package com.audioeq.ui.l10n
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,12 +23,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.material3.Text as M3Text
 
-/** Translates [text] into the current UI language (see [L10n]). */
+val LocalAppLanguage = compositionLocalOf { "system" }
+
 @Composable
 fun tr(text: String): String {
     val context = LocalContext.current
-    val language = LocalConfiguration.current.locales.get(0)?.language ?: "en"
-    return remember(text, language) { L10n.translate(context, text, language) }
+    val overrideLang = LocalAppLanguage.current
+    val systemLang = LocalConfiguration.current.locales.get(0)?.language ?: "en"
+    val effectiveLang = when (overrideLang) {
+        "en", "de" -> overrideLang
+        else -> systemLang
+    }
+    return remember(text, effectiveLang) { L10n.translate(context, text, effectiveLang) }
+}
+
+@Composable
+fun localizedStringResource(@StringRes id: Int): String {
+    val context = LocalContext.current
+    val overrideLang = LocalAppLanguage.current
+    return remember(id, overrideLang, context) {
+        L10n.localizedContext(context, overrideLang).resources.getString(id)
+    }
 }
 
 /** Drop-in replacement for material3 `Text` that translates its content. */

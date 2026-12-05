@@ -49,4 +49,40 @@ class LocalizationTest {
             if (src.startsWith("~")) assertTrue("pattern without {}: $line", holes > 0)
         }
     }
+
+    @Test
+    fun `manual language override switches translations and resources and persists`() {
+        val prefs = context.getSharedPreferences("audio_eq_preferences_v5", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        L10n.setLanguageOverride("system")
+
+        try {
+            val repo = com.audioeq.data.EqRepository(context)
+            assertEquals("system", repo.appLanguage.value)
+
+            repo.setAppLanguage("de")
+            assertEquals("de", repo.appLanguage.value)
+            assertEquals("de", L10n.languageOf(context))
+            assertEquals("Sprache", L10n.tr(context, "Language"))
+            assertEquals("Preset speichern", L10n.tr(context, "Save preset"))
+            assertEquals(
+                "System-Equalizer ausschalten",
+                L10n.localizedContext(context, "de").getString(com.audioeq.R.string.system_eq_dialog_title)
+            )
+
+            val reloaded = com.audioeq.data.EqRepository(context)
+            assertEquals("de", reloaded.appLanguage.value)
+
+            reloaded.setAppLanguage("en")
+            assertEquals("en", L10n.languageOf(context))
+            assertEquals("Language", L10n.tr(context, "Language"))
+            assertEquals(
+                "Turn Off System Equalizer",
+                L10n.localizedContext(context, "en").getString(com.audioeq.R.string.system_eq_dialog_title)
+            )
+        } finally {
+            prefs.edit().clear().commit()
+            L10n.setLanguageOverride("system")
+        }
+    }
 }

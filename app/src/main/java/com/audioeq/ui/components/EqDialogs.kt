@@ -76,6 +76,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import com.audioeq.ui.l10n.Text
+import com.audioeq.ui.l10n.localizedStringResource
 import com.audioeq.ui.l10n.tr
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -414,13 +415,13 @@ fun SystemEqualizerWarningDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Warning,
-                            contentDescription = stringResource(R.string.system_eq_dialog_title),
+                            contentDescription = localizedStringResource(R.string.system_eq_dialog_title),
                             tint = palette.onPrimaryContainer,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                     Text(
-                        text = stringResource(R.string.system_eq_dialog_title),
+                        text = localizedStringResource(R.string.system_eq_dialog_title),
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 18.sp,
@@ -428,7 +429,7 @@ fun SystemEqualizerWarningDialog(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.system_eq_dialog_body),
+                    text = localizedStringResource(R.string.system_eq_dialog_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.onSurface
                 )
@@ -437,7 +438,7 @@ fun SystemEqualizerWarningDialog(
                     color = palette.sLow
                 ) {
                     Text(
-                        text = stringResource(R.string.system_eq_dialog_bullets),
+                        text = localizedStringResource(R.string.system_eq_dialog_bullets),
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.onVar,
                         modifier = Modifier
@@ -454,7 +455,7 @@ fun SystemEqualizerWarningDialog(
                         .testTag("acknowledge_system_eq_warning_button")
                 ) {
                     Text(
-                        text = stringResource(R.string.system_eq_dialog_confirm),
+                        text = localizedStringResource(R.string.system_eq_dialog_confirm),
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
@@ -1419,6 +1420,7 @@ fun SettingsAndDiagnosticsSheet(
     legacyGlobalMixMode: LegacyGlobalMixMode = LegacyGlobalMixMode.AUTO,
     useKnobs: Boolean = false,
     stftFrameDurationMs: Float = 40.0f,
+    appLanguage: String = "system",
     onSelectMode: (EngineMode) -> Unit,
     onSelectLegacyGlobalMixMode: (LegacyGlobalMixMode) -> Unit = {},
     onShizukuAction: () -> Unit,
@@ -1435,6 +1437,7 @@ fun SettingsAndDiagnosticsSheet(
     onClearSelectedMusicPackages: () -> Unit = {},
     onOpenNotificationAccess: () -> Unit = {},
     onSelectThemeMode: (String) -> Unit,
+    onSelectAppLanguage: (String) -> Unit = {},
     onToggleUseKnobs: (Boolean) -> Unit = {},
     onSelectSeedHex: (String, Boolean) -> Unit,
     onSetGithubRepo: (String) -> Unit = {},
@@ -2304,6 +2307,33 @@ fun SettingsAndDiagnosticsSheet(
                         enabled = true,
                         onSelect = onSelectThemeMode,
                         modifier = Modifier.testTag("theme_segmented_row")
+                    )
+                }
+
+                HorizontalDivider(color = palette.outlineV.copy(alpha = 0.5f))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Language",
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = palette.onSurface
+                    )
+                    Text(
+                        text = "System, English, or Deutsch",
+                        fontSize = 12.sp,
+                        color = palette.onVar
+                    )
+                    V7SegmentedRow(
+                        options = listOf(
+                            "system" to "System",
+                            "en" to "English",
+                            "de" to "Deutsch"
+                        ),
+                        selectedValue = appLanguage.lowercase(Locale.US),
+                        enabled = true,
+                        onSelect = onSelectAppLanguage,
+                        modifier = Modifier.testTag("language_segmented_row")
                     )
                 }
 

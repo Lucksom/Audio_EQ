@@ -115,6 +115,7 @@ data class EqUiState(
     val isSeedFromWallpaper: Boolean = false,
     val useKnobs: Boolean = false,
     val stftFrameDurationMs: Float = 40.0f,
+    val appLanguage: String = "system",
     val showSavePresetDialog: Boolean = false,
     val showRootWarningDialog: Boolean = false,
     val showSystemEqWarningDialog: Boolean = false,
@@ -196,7 +197,10 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
     private val _showSettingsSheet = MutableStateFlow(false)
 
     private val _statusBanner = MutableStateFlow<String?>(
-        application.getString(R.string.banner_disable_system_eq_tip)
+        com.audioeq.ui.l10n.L10n.localizedContext(
+            application,
+            repository.appLanguage.value
+        ).getString(R.string.banner_disable_system_eq_tip)
     )
     private val _githubUpdateState = MutableStateFlow<GitHubUpdateState>(GitHubUpdateState.Idle)
     private val _isEqEnabled = MutableStateFlow(true)
@@ -303,7 +307,12 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
         Intermediate3B(theme, seed, wall, musicOnly, knobs)
     }
 
-    private val flowP3 = combine(flow3A, flow3B, repository.stftFrameDurationMs) { a, b, stftMs ->
+    private val flowP3 = combine(
+        flow3A,
+        flow3B,
+        repository.stftFrameDurationMs,
+        repository.appLanguage
+    ) { a, b, stftMs, lang ->
         PartialUiState3(
             selectedMusicPackages = a.selectedMusicPackages,
             compatibility10Band = a.compatibility10Band,
@@ -315,7 +324,8 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
             seedHex = b.seedHex,
             isSeedFromWallpaper = b.isSeedFromWallpaper,
             useKnobs = b.useKnobs,
-            stftFrameDurationMs = stftMs
+            stftFrameDurationMs = stftMs,
+            appLanguage = lang
         )
     }
 
@@ -526,6 +536,7 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
             isSeedFromWallpaper = p3.isSeedFromWallpaper,
             useKnobs = p3.useKnobs,
             stftFrameDurationMs = p3.stftFrameDurationMs,
+            appLanguage = p3.appLanguage,
             showSavePresetDialog = p5.showSavePresetDialog,
             showRootWarningDialog = p5.showRootWarningDialog,
             showSystemEqWarningDialog = p5.showSystemEqWarningDialog,
@@ -1557,6 +1568,22 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
         repository.setThemeMode(mode)
     }
 
+    fun setAppLanguage(language: String) {
+        val currentBanner = _statusBanner.value
+        val app = getApplication<Application>()
+        val isDefaultTipBanner = currentBanner != null && listOf("system", "en", "de").any { code ->
+            com.audioeq.ui.l10n.L10n.localizedContext(app, code)
+                .getString(R.string.banner_disable_system_eq_tip) == currentBanner
+        }
+        repository.setAppLanguage(language)
+        if (isDefaultTipBanner) {
+            _statusBanner.value = com.audioeq.ui.l10n.L10n
+                .localizedContext(app, repository.appLanguage.value)
+                .getString(R.string.banner_disable_system_eq_tip)
+        }
+        refreshNotificationAndSessions()
+    }
+
     fun setUseKnobs(enabled: Boolean) {
         repository.setUseKnobs(enabled)
     }
@@ -1882,7 +1909,8 @@ class EqViewModel(application: Application) : AndroidViewModel(application) {
         val seedHex: String,
         val isSeedFromWallpaper: Boolean,
         val useKnobs: Boolean,
-        val stftFrameDurationMs: Float = 40.0f
+        val stftFrameDurationMs: Float = 40.0f,
+        val appLanguage: String = "system"
     )
 
     private data class PartialUiState4(

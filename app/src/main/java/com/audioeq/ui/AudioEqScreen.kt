@@ -22,8 +22,10 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import com.audioeq.ui.l10n.LocalAppLanguage
 import com.audioeq.ui.l10n.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -65,6 +67,7 @@ fun AudioEqScreen(
         )
     )
 
+    CompositionLocalProvider(LocalAppLanguage provides uiState.appLanguage) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -362,6 +365,8 @@ fun AudioEqScreen(
             onClearSelectedMusicPackages = viewModel::clearSelectedMusicPackages,
             onOpenNotificationAccess = viewModel::openNotificationAccessSettings,
             onSelectThemeMode = viewModel::setThemeMode,
+            appLanguage = uiState.appLanguage,
+            onSelectAppLanguage = viewModel::setAppLanguage,
             onToggleUseKnobs = viewModel::setUseKnobs,
             onSelectSeedHex = viewModel::setSeedHex,
             onSetGithubRepo = viewModel::setGithubRepo,
@@ -370,5 +375,6 @@ fun AudioEqScreen(
             onImportSettings = viewModel::importSettings,
             onDismiss = { viewModel.setShowSettingsSheet(false) }
         )
+    }
     }
 }

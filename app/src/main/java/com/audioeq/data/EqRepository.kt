@@ -121,14 +121,25 @@ class EqRepository(context: Context) {
     )
     val stftFrameDurationMs: StateFlow<Float> = _stftFrameDurationMs.asStateFlow()
 
+    private val _appLanguage = MutableStateFlow(
+        normalizeAppLanguage(prefs.getString(KEY_APP_LANGUAGE, "system"))
+    )
+    val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
+
     private val prefChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
         when (key) {
             KEY_MASTER_ENABLED -> _masterEnabled.value = sp.getBoolean(KEY_MASTER_ENABLED, true)
             KEY_MUSIC_ONLY_TRACKING -> _musicOnlyTracking.value = sp.getBoolean(KEY_MUSIC_ONLY_TRACKING, true)
+            KEY_APP_LANGUAGE -> {
+                val updated = normalizeAppLanguage(sp.getString(KEY_APP_LANGUAGE, "system"))
+                _appLanguage.value = updated
+                com.audioeq.ui.l10n.L10n.setLanguageOverride(updated)
+            }
         }
     }
 
     init {
+        com.audioeq.ui.l10n.L10n.setLanguageOverride(_appLanguage.value)
         prefs.registerOnSharedPreferenceChangeListener(prefChangeListener)
         com.audioeq.audio.MusicAppTracker.setExcludedMusicPackages(loadExcludedMusicPackages())
         com.audioeq.audio.MusicAppTracker.setSelectedMusicPackages(_selectedMusicPackages.value)
@@ -154,6 +165,12 @@ class EqRepository(context: Context) {
         private const val KEY_GITHUB_REPO = "github_repo"
         private const val KEY_USE_KNOBS = "use_knobs_mode"
         private const val KEY_STFT_FRAME_DURATION_MS = "stft_frame_duration_ms"
+        private const val KEY_APP_LANGUAGE = "app_language_v1"
+
+        private fun normalizeAppLanguage(raw: String?): String = when (raw?.lowercase()) {
+            "en", "de" -> raw.lowercase()
+            else -> "system"
+        }
     }
 
     private fun loadInitialGithubRepo(): String {
@@ -273,6 +290,14 @@ class EqRepository(context: Context) {
         prefs.edit().putString(KEY_THEME_MODE, normalized).apply()
         dbHelper.setSetting(KEY_THEME_MODE, normalized)
         _themeMode.value = normalized
+    }
+
+    fun setAppLanguage(language: String) {
+        val normalized = normalizeAppLanguage(language)
+        prefs.edit().putString(KEY_APP_LANGUAGE, normalized).apply()
+        dbHelper.setSetting(KEY_APP_LANGUAGE, normalized)
+        com.audioeq.ui.l10n.L10n.setLanguageOverride(normalized)
+        _appLanguage.value = normalized
     }
 
     fun setUseKnobs(enabled: Boolean) {

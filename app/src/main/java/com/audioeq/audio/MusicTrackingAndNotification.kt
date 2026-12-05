@@ -1260,10 +1260,11 @@ object EqualizerNotificationHelper {
         forceRepost: Boolean = false
     ) {
         try {
+            val lang = com.audioeq.ui.l10n.L10n.languageOf(context)
             val signature = if (!masterEnabled) {
                 "OFF"
             } else {
-                "ON|$presetName|$profileTitle|$routeLabel|$engineShortTitle|$musicSummary"
+                "ON|$lang|$presetName|$profileTitle|$routeLabel|$engineShortTitle|$musicSummary"
             }
             if (!forceRepost && lastNotificationSignature == signature) return
             lastNotificationSignature = signature

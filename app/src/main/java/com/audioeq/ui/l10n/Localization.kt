@@ -23,11 +23,30 @@ object L10n {
     private val tables = HashMap<String, Table?>()
     private val cache = HashMap<String, HashMap<String, String>>()
     private val placeholder = Regex("""\{(\d+)\}""")
+    @Volatile
+    private var languageOverride: String = "system"
 
-    fun languageOf(context: Context): String =
-        context.resources.configuration.locales.get(0)?.language ?: Locale.getDefault().language
+    fun setLanguageOverride(language: String) {
+        val normalized = language.lowercase(Locale.US)
+        languageOverride = if (normalized == "en" || normalized == "de") normalized else "system"
+    }
 
-    /** Translate [text] for the context's current UI language. */
+    fun getLanguageOverride(): String = languageOverride
+
+    fun localizedContext(base: Context, language: String = languageOverride): Context {
+        val normalized = language.lowercase(Locale.US)
+        if (normalized != "en" && normalized != "de") return base
+        val config = android.content.res.Configuration(base.resources.configuration)
+        config.setLocale(Locale.forLanguageTag(normalized))
+        return base.createConfigurationContext(config)
+    }
+
+    fun languageOf(context: Context): String {
+        val override = languageOverride
+        if (override == "en" || override == "de") return override
+        return context.resources.configuration.locales.get(0)?.language ?: Locale.getDefault().language
+    }
+
     fun tr(context: Context, text: String): String = translate(context, text, languageOf(context))
 
     @Synchronized
