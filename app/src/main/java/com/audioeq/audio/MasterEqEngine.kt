@@ -2072,7 +2072,7 @@ class MasterEqEngine(
         ) {
             val rawBass = (if (cfg.bassEnabled) cfg.bassBoostDb * 150f else 0f) +
                 (if (cfg.deepBassEnabled) 220f else 0f) +
-                (if (cfg.subwooferEnabled) cfg.subwooferIntensity * 620f else 0f) +
+                (if (cfg.subwooferEnabled) cfg.subwooferIntensity * 744f else 0f) +
                 (if (params.tiltBassDb > 0.5) (params.tiltBassDb * 60.0).toFloat() else 0f) +
                 (if (cfg.profile != AudioProfile.OFF && endpointSpec.virtualBassAuto) 150f else 0f)
             rawBass.roundToInt().coerceIn(0, maxFallbackBassStrength)

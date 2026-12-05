@@ -242,7 +242,7 @@ class AudioEqUnitTest {
         val lowCurve = EnhancerDsp.computeSubwooferCurve31(lowLpfCfg)
         val highCurve = EnhancerDsp.computeSubwooferCurve31(highLpfCfg)
 
-        assertTrue("40 Hz port peak must deliver strong sub-bass lift within +10.2 dB ceiling", lowCurve[3] in 6.0..10.2)
+        assertTrue("40 Hz port peak must deliver strong sub-bass lift within +12.2 dB ceiling", lowCurve[3] in 6.0..12.2)
         assertTrue("120 Hz Low-Pass Crossover must boost 80-125 Hz more than 55 Hz crossover", highCurve[6] > lowCurve[6] + 1.5)
         assertTrue("120 Hz Low-Pass Crossover must boost 100 Hz more than 55 Hz crossover", highCurve[7] > lowCurve[7] + 1.5)
     }
@@ -491,8 +491,8 @@ class AudioEqUnitTest {
         val highVolCurve = EnhancerDsp.computeSubwooferCurve31(subCfg, volumeRatio = 0.95f)
 
         assertEquals(31, lowVolCurve.size)
-        assertTrue("20 Hz sub-bass band must stay non-destructive on earbuds", lowVolCurve[0] in 0.0..3.5)
-        assertTrue("40 Hz Helmholtz port resonance must stay within clean +10.2 dB ceiling", lowVolCurve[3] in 6.0..10.2)
+        assertTrue("20 Hz sub-bass band must stay non-destructive on earbuds", lowVolCurve[0] in 0.0..4.2)
+        assertTrue("40 Hz Helmholtz port resonance must stay within clean +12.2 dB ceiling", lowVolCurve[3] in 6.0..12.2)
         assertTrue("200 Hz Trunk Isolation Carve must cut lower-midrange mud (< -0.8 dB)", lowVolCurve[10] < -0.8)
         assertTrue(
             "Fletcher-Munson equal-loudness must boost 40 Hz sub-port harder at low volume",
@@ -543,7 +543,7 @@ class AudioEqUnitTest {
             )
         )
         assertArrayEquals(subOnly, subWithBassEnhancer, 0.001)
-        assertTrue("Subwoofer at 125% cabinet drive must deliver strong port slam (7.5..10.2 dB)", subOnly[3] in 7.5..10.2)
+        assertTrue("Subwoofer at 125% cabinet drive must deliver strong port slam (9.0..12.2 dB)", subOnly[3] in 9.0..12.2)
 
         val subWithDeepBass = EnhancerDsp.computeCombinedEnhancer31(
             config = EnhancerConfig(

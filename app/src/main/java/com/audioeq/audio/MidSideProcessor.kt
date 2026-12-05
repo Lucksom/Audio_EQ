@@ -231,7 +231,7 @@ class MidSideProcessor(sampleRate: Int = 48000) {
         } else {
             1.0
         }
-        val effSub = (wInt * loudnessComp).coerceIn(0.0, 1.85)
+        val effSub = (wInt * loudnessComp * 1.20).coerceIn(0.0, 2.22)
         val crossoverHz = enhancerConfig.subwooferCrossoverHz.coerceIn(55f, 120f).toDouble()
         val extractorLpHz = (crossoverHz * 1.6379).coerceIn(80.0, 145.0)
 
@@ -264,7 +264,7 @@ class MidSideProcessor(sampleRate: Int = 48000) {
         } else {
             1.0
         }
-        val effSub = (subIntensity * subLoudnessComp).coerceIn(0.0, 1.85)
+        val effSub = (subIntensity * subLoudnessComp * 1.20).coerceIn(0.0, 2.22)
         val crossfeedMix = if (width > 1.01f) ((width - 1.0f) * 0.18f).coerceIn(0f, 0.20f) else 0f
         val dLen = delayLineL.size
 
@@ -318,7 +318,7 @@ class MidSideProcessor(sampleRate: Int = 48000) {
                 val rawSubWave = subFlipOctave * subFastEnv * 1.55
                 val pureSubOctave = subSynthSmooth2.processLeft(subSynthSmooth1.processLeft(rawSubWave))
 
-                val combinedSub = (pureSubOctave * subOctaveMix + bp * 0.40 * effSub) * transientPunch
+                val combinedSub = (pureSubOctave * (subOctaveMix * 1.20) + bp * 0.40 * effSub) * transientPunch
                 val satSub = tanh(1.65 * combinedSub + 0.14) - subTanhBias
                 val cleanWooferSub = subSatDcBlocker.processLeft(satSub)
 
