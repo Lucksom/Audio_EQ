@@ -1143,10 +1143,10 @@ object EqualizerNotificationHelper {
             if (existing == null) {
                 val ch = NotificationChannel(
                     CHANNEL_ID,
-                    "Equalizer Active Status",
+                    com.audioeq.ui.l10n.L10n.tr(context, "Equalizer Active Status"),
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Persistent status notification while Audio EQ is running"
+                    description = com.audioeq.ui.l10n.L10n.tr(context, "Persistent status notification while Audio EQ is running")
                     setShowBadge(false)
                     enableVibration(false)
                     setSound(null, null)
@@ -1201,8 +1201,9 @@ object EqualizerNotificationHelper {
         } else {
             ""
         }
-        val title = "Equalizer Running · $presetName$profilePart"
-        val subtitle = "$routeLabel · $engineShortTitle · $musicSummary"
+        val l10n = com.audioeq.ui.l10n.L10n
+        val title = l10n.tr(context, "Equalizer Running · $presetName$profilePart")
+        val subtitle = l10n.tr(context, "$routeLabel · $engineShortTitle · $musicSummary")
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_eq_notification)
@@ -1221,7 +1222,7 @@ object EqualizerNotificationHelper {
             .setDeleteIntent(restorePending)
             .addAction(
                 0,
-                "Turn Off",
+                l10n.tr(context, "Turn Off"),
                 stopPending
             )
             .build()

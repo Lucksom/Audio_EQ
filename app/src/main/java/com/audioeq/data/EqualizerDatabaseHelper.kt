@@ -484,6 +484,22 @@ class EqualizerDatabaseHelper(context: Context) :
         db.insertWithOnConflict("presets", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /** Updates an existing custom preset in place (keeps its id and list position). */
+    fun overwriteCustomPreset(preset: EqPreset): Boolean {
+        val values = ContentValues().apply {
+            put("name", preset.name)
+            put("gains_json", floatsToJson(preset.gainsDb))
+            put("recommended_preamp_db", preset.recommendedPreampDb)
+            put("recommended_hp_hz", preset.recommendedHighPassHz)
+        }
+        return writableDatabase.update(
+            "presets", values, "preset_id = ? AND is_custom = 1", arrayOf(preset.id)
+        ) > 0
+    }
+
+    /** Raw database handle for settings backup / restore. */
+    internal fun backupDatabase(): SQLiteDatabase = writableDatabase
+
     fun deleteCustomPreset(presetId: String) {
         writableDatabase.delete("presets", "preset_id = ? AND is_custom = 1", arrayOf(presetId))
     }

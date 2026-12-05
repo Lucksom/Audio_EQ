@@ -397,6 +397,37 @@ class EqRepository(context: Context) {
         return newPreset
     }
 
+    /**
+     * Overwrites an existing custom preset with the current curve instead of creating a new one.
+     * Returns false if [presetId] is not a custom preset.
+     */
+    fun overwriteCustomPreset(
+        presetId: String,
+        name: String?,
+        gainsDb: List<Float>,
+        preampDb: Float,
+        highPassHz: Float
+    ): Boolean {
+        val existing = _presets.value.firstOrNull { it.id == presetId && it.isCustom } ?: return false
+        val updated = existing.copy(
+            name = name?.trim()?.takeIf { it.isNotEmpty() } ?: existing.name,
+            gainsDb = gainsDb.take(10),
+            recommendedPreampDb = preampDb,
+            recommendedHighPassHz = highPassHz
+        )
+        if (!dbHelper.overwriteCustomPreset(updated)) return false
+        _presets.value = dbHelper.loadAllPresets()
+        applyPreset(updated)
+        return true
+    }
+
+    fun exportSettingsJson(appVersion: String): String =
+        SettingsBackup.export(dbHelper.backupDatabase(), prefs, appVersion)
+
+    /** Writes a backup into storage. The caller must restart the app afterwards so all state reloads. */
+    fun importSettingsJson(json: String): SettingsBackup.ImportResult =
+        SettingsBackup.import(dbHelper.backupDatabase(), prefs, json)
+
     fun deleteCustomPreset(presetId: String) {
         dbHelper.deleteCustomPreset(presetId)
         _presets.value = dbHelper.loadAllPresets()

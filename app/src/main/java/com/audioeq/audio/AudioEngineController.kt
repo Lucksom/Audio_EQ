@@ -69,12 +69,38 @@ class AudioEngineController(
     private val shizukuManager: ShizukuManager,
     @Suppress("UNUSED_PARAMETER")
     private val scope: CoroutineScope,
-    private val onRouteChanged: (OutputRoute, String, String?) -> Unit
+    onRouteChanged: (OutputRoute, String, String?) -> Unit
 ) {
+
+    /** Re-pointed when a new screen (ViewModel) attaches to an already running engine. */
+    @Volatile
+    private var onRouteChanged: (OutputRoute, String, String?) -> Unit = onRouteChanged
 
     companion object {
         @Volatile
         private var activeInstance: AudioEngineController? = null
+
+        /**
+         * Returns the engine that is already running in this process, or creates one.
+         *
+         * Reopening the app creates a new ViewModel while the process (kept alive by the
+         * notification service) still runs the old engine. Creating a fresh controller used to
+         * release every audio effect first, so the original unprocessed signal was audible until
+         * the new engine had re-attached. Reusing the live engine avoids that gap.
+         */
+        @Synchronized
+        fun obtain(
+            context: Context,
+            shizukuManager: ShizukuManager,
+            scope: CoroutineScope,
+            onRouteChanged: (OutputRoute, String, String?) -> Unit
+        ): AudioEngineController {
+            activeInstance?.let { live ->
+                live.onRouteChanged = onRouteChanged
+                return live
+            }
+            return AudioEngineController(context.applicationContext, shizukuManager, scope, onRouteChanged)
+        }
 
         fun disableActiveInstanceFromNotification() {
             val inst = activeInstance ?: return
