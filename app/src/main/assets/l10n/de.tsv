@@ -547,27 +547,19 @@ Received invalid release metadata from GitHub.	Ungültige Release-Daten von GitH
 
 # ---------- HyperOS Speaker Optimization ----------
 HYPEROS SPEAKER OPTIMIZATION	HYPEROS-LAUTSPRECHEROPTIMIERUNG
-For HyperOS only · Tested and extracted from POCO F7 (onyx)	Nur für HyperOS · Getestet & extrahiert vom POCO F7 (onyx)
+For HyperOS only · Xiaomi Sound ON · Tested on POCO F7 (onyx)	Nur für HyperOS · Xiaomi Sound EIN · Getestet am POCO F7 (onyx)
 ~Detected: {} · {}	Erkannt: {1} · {2}
 Speaker optimization	Lautsprecheroptimierung
-Loudness-matched L/R balance on built-in speakers only (resets to 0 dB on headphones/Bluetooth)	Lautstärkeangepasste L/R-Balance nur für interne Lautsprecher (setzt bei Kopfhörern/Bluetooth auf 0 dB zurück)
+Boosts the bottom speaker to match the earpiece under Xiaomi Sound without cutting earpiece volume (resets to 0 dB on headphones/Bluetooth)	Hebt den unteren Lautsprecher unter Xiaomi Sound auf Ohrmuschel-Niveau an, ohne deren Lautstärke abzusenken (setzt bei Kopfhörern/Bluetooth auf 0 dB zurück)
 Disabled · Standard EQ active	Deaktiviert · Standard-EQ aktiv
 Standby · Non-speaker output (0.0 dB)	Bereitschaft · Kein Lautsprecher-Ausgang (0,0 dB)
-Active · Built-in Speaker · Dolby − MiSound	Aktiv · Interne Lautsprecher · Dolby − MiSound
-~Active · Built-in Speaker · Dolby Only ({})	Aktiv · Interne Lautsprecher · Nur Dolby ({1})
-Compensation Mode	Kompensationsmodus
-Dolby − MiSound	Dolby − MiSound
-Dolby Only	Nur Dolby
-Turn off if Dolby Atmos is ON — leaving Dolby − MiSound active with Dolby on double-cuts the earpiece.	Ausschalten, wenn Dolby Atmos EIN ist – sonst wird die Hörmuschel doppelt abgesenkt.
-Use when system MiSound is disabled.	Verwenden, wenn MiSound im System deaktiviert ist.
-Auto-rotate profile (0° / 90° / 270°)	Profil automatisch drehen (0° / 90° / 270°)
-Switches landscape spatializer curves by screen rotation in Dolby Only mode	Wechselt Querformat-Spatializer-Kurven je nach Drehung im Modus „Nur Dolby“
+Active · Built-in Speaker · Xiaomi Sound	Aktiv · Interne Lautsprecher · Xiaomi Sound
 Swap Left / Right channels	Links / Rechts tauschen
-Mirrors the correction curve onto the opposite channel if earpiece L/R is inverted	Spiegelt die Korrektur auf den anderen Kanal, falls L/R vertauscht ist
+Mirrors the boost curve onto the opposite channel if L/R is inverted	Spiegelt die Anhebung auf den anderen Kanal, falls L/R vertauscht ist
 Compensation strength	Kompensationsstärke
-Scale attenuation depth (50%–100%) by ear if upper-mids sound over-damped	Absenkung nach Gehör skalieren (50 %–100 %), falls obere Mitten zu stark gedämpft klingen
+Scale bottom-speaker boost depth (50%–100%) by ear without reducing earpiece volume	Anhebung des unteren Lautsprechers nach Gehör skalieren (50 %–100 %), ohne die Ohrmuschel abzusenken
 ~Engine: {}	Engine: {1}
-~Peak cut: {} dB {} @ {} · Makeup +{} dB	Max. Absenkung: {1} dB {2} @ {3} · Makeup +{4} dB
+~Peak boost: +{} dB {} @ {} · {} untouched (0.0 dB)	Max. Anhebung: +{1} dB {2} @ {3} · {4} unverändert (0,0 dB)
 Waiting for audio engine	Warte auf Audio-Engine
 Disabled	Deaktiviert
 Bypassed (non-speaker route)	Umgangen (kein Lautsprecher-Ausgang)

@@ -2,14 +2,9 @@ package com.audioeq.audio
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.hardware.display.DisplayManager
 import android.media.audiofx.DynamicsProcessing
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
-import android.view.Display
-import android.view.Surface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,26 +17,12 @@ object HyperOsSpeakerBalanceHook {
     private const val TAG = "SpeakerHook"
     private const val PREFS_NAME = "hyperos_speaker_balance_hook"
     private const val KEY_ENABLED = "speaker_balance_enabled"
-    private const val KEY_MODE = "speaker_balance_mode"
     private const val KEY_SWAP_LR = "speaker_balance_swap_lr"
-    private const val KEY_AUTO_ROTATE = "speaker_balance_auto_rotate"
     private const val KEY_DELTA_SCALE = "speaker_balance_delta_scale"
-
-    enum class Mode(val id: String) {
-        DOLBY_MINUS_MISOUND("dolby_minus_misound"),
-        DOLBY_ONLY("dolby_only");
-
-        companion object {
-            fun fromId(raw: String?): Mode =
-                entries.firstOrNull { it.id == raw } ?: DOLBY_MINUS_MISOUND
-        }
-    }
 
     data class Config(
         val enabled: Boolean = false,
-        val mode: Mode = Mode.DOLBY_MINUS_MISOUND,
         val swapChannels: Boolean = false,
-        val autoRotate: Boolean = true,
         val deltaScale: Float = 1.0f
     )
 
@@ -56,7 +37,6 @@ object HyperOsSpeakerBalanceHook {
     private data class AppliedSnapshot(
         val dpIdentity: Int,
         val config: Config,
-        val rotation: Int,
         val cutoffs: FloatArray,
         val leftBands: FloatArray,
         val rightBands: FloatArray,
@@ -66,16 +46,13 @@ object HyperOsSpeakerBalanceHook {
         fun matches(
             otherDpIdentity: Int,
             otherConfig: Config,
-            otherRotation: Int,
             otherCutoffs: FloatArray,
             otherLeft: FloatArray,
             otherRight: FloatArray,
             otherInL: Float,
             otherInR: Float
         ): Boolean {
-            if (dpIdentity != otherDpIdentity || config != otherConfig || rotation != otherRotation) {
-                return false
-            }
+            if (dpIdentity != otherDpIdentity || config != otherConfig) return false
             if (abs(leftInputGain - otherInL) >= 0.01f || abs(rightInputGain - otherInR) >= 0.01f) {
                 return false
             }
@@ -85,8 +62,7 @@ object HyperOsSpeakerBalanceHook {
         }
     }
 
-    // Net (L - R) dB: Dolby default_internal_speaker - MiSound FIR (ch0 - ch1)
-    private val dolbyMinusMiSoundDeltaLR = listOf(
+    private val xiaomiSoundCompensationDeltaLR = listOf(
         47f to -0.44f,
         141f to -0.46f,
         234f to -1.45f,
@@ -109,51 +85,6 @@ object HyperOsSpeakerBalanceHook {
         19688f to 0.00f
     )
 
-    // Pure Dolby default_internal_speaker / speaker_landscape (L - R) dB
-    private val dolbyOnlyDefaultDeltaLR = listOf(
-        47f to -0.12f,
-        328f to 1.12f,
-        469f to 1.62f,
-        2250f to -4.69f,
-        3000f to -2.50f,
-        3750f to 1.19f,
-        4688f to -3.19f,
-        5813f to -1.81f,
-        7125f to -0.88f,
-        9000f to -1.25f,
-        11250f to -5.12f,
-        13875f to -0.62f
-    )
-
-    private val spatializer90DeltaLR = listOf(
-        47f to -0.12f,
-        469f to 0.19f,
-        3000f to -2.62f,
-        4688f to -1.88f,
-        5813f to -1.81f,
-        7125f to -0.88f,
-        9000f to -1.25f,
-        11250f to -5.12f,
-        13875f to -0.62f
-    )
-
-    private val spatializer270DeltaLR = listOf(
-        234f to 0.69f,
-        328f to -0.50f,
-        656f to 1.69f,
-        844f to 1.31f,
-        1031f to 2.25f,
-        1313f to 0.06f,
-        3000f to 0.38f,
-        3750f to 2.50f,
-        4688f to -0.06f,
-        5813f to -1.38f,
-        9000f to 6.94f,
-        11250f to -1.12f,
-        13875f to -3.69f,
-        19688f to -1.00f
-    )
-
     private val lock = Any()
     @Volatile
     private var initialized = false
@@ -162,16 +93,11 @@ object HyperOsSpeakerBalanceHook {
 
     private var activeCallbackOwner: Any? = null
     private var onReapplyNeeded: (() -> Unit)? = null
-    private var registeredDisplayManager: DisplayManager? = null
-    private var displayListener: DisplayManager.DisplayListener? = null
 
     private val appliedSnapshots = ConcurrentHashMap<Int, AppliedSnapshot>()
 
     private val _config = MutableStateFlow(Config())
     val config: StateFlow<Config> = _config.asStateFlow()
-
-    private val _activeRotation = MutableStateFlow(Surface.ROTATION_0)
-    val activeRotation: StateFlow<Int> = _activeRotation.asStateFlow()
 
     private val _lastSpeakerRouteActive = MutableStateFlow(true)
     val lastSpeakerRouteActive: StateFlow<Boolean> = _lastSpeakerRouteActive.asStateFlow()
@@ -188,12 +114,9 @@ object HyperOsSpeakerBalanceHook {
             prefs = sp
             _config.value = Config(
                 enabled = sp.getBoolean(KEY_ENABLED, false),
-                mode = Mode.fromId(sp.getString(KEY_MODE, Mode.DOLBY_MINUS_MISOUND.id)),
                 swapChannels = sp.getBoolean(KEY_SWAP_LR, false),
-                autoRotate = sp.getBoolean(KEY_AUTO_ROTATE, true),
                 deltaScale = sp.getFloat(KEY_DELTA_SCALE, 1.0f).coerceIn(0.5f, 1.0f)
             )
-            _activeRotation.value = readDefaultDisplayRotation(appCtx)
             initialized = true
         }
     }
@@ -208,9 +131,7 @@ object HyperOsSpeakerBalanceHook {
             _config.value = sanitized
             prefs?.edit()
                 ?.putBoolean(KEY_ENABLED, sanitized.enabled)
-                ?.putString(KEY_MODE, sanitized.mode.id)
                 ?.putBoolean(KEY_SWAP_LR, sanitized.swapChannels)
-                ?.putBoolean(KEY_AUTO_ROTATE, sanitized.autoRotate)
                 ?.putFloat(KEY_DELTA_SCALE, sanitized.deltaScale)
                 ?.apply()
             callback = onReapplyNeeded
@@ -218,8 +139,8 @@ object HyperOsSpeakerBalanceHook {
         runCatching {
             Log.d(
                 TAG,
-                "updateConfig enabled=${sanitized.enabled} mode=${sanitized.mode} swap=${sanitized.swapChannels} " +
-                    "autoRotate=${sanitized.autoRotate} scale=${sanitized.deltaScale} hasCallback=${callback != null}"
+                "updateConfig enabled=${sanitized.enabled} swap=${sanitized.swapChannels} " +
+                    "scale=${sanitized.deltaScale} hasCallback=${callback != null}"
             )
         }
         if (!sanitized.enabled) {
@@ -230,39 +151,13 @@ object HyperOsSpeakerBalanceHook {
         callback?.invoke()
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun attachEngineCallback(owner: Any, context: Context, reapplyCallback: () -> Unit) {
         ensureInitialized(context)
-        val appCtx = context.applicationContext ?: context
         synchronized(lock) {
             activeCallbackOwner = owner
             onReapplyNeeded = reapplyCallback
             appliedSnapshots.clear()
-            unregisterDisplayListenerLocked()
-            val dm = appCtx.getSystemService(DisplayManager::class.java)
-            if (dm != null) {
-                _activeRotation.value = readDefaultDisplayRotation(appCtx)
-                val listener = object : DisplayManager.DisplayListener {
-                    override fun onDisplayAdded(displayId: Int) = Unit
-                    override fun onDisplayRemoved(displayId: Int) = Unit
-                    override fun onDisplayChanged(displayId: Int) {
-                        if (displayId != Display.DEFAULT_DISPLAY) return
-                        val nextRot = readDefaultDisplayRotation(appCtx)
-                        if (nextRot != _activeRotation.value) {
-                            _activeRotation.value = nextRot
-                            val cfg = _config.value
-                            if (cfg.enabled && cfg.autoRotate && cfg.mode == Mode.DOLBY_ONLY) {
-                                onReapplyNeeded?.invoke()
-                            }
-                        }
-                    }
-                }
-                val handler = Handler(Looper.getMainLooper())
-                runCatching { dm.registerDisplayListener(listener, handler) }
-                    .onSuccess {
-                        registeredDisplayManager = dm
-                        displayListener = listener
-                    }
-            }
         }
     }
 
@@ -271,28 +166,8 @@ object HyperOsSpeakerBalanceHook {
             if (activeCallbackOwner !== owner) return
             activeCallbackOwner = null
             onReapplyNeeded = null
-            unregisterDisplayListenerLocked()
             appliedSnapshots.clear()
         }
-    }
-
-    private fun unregisterDisplayListenerLocked() {
-        val dm = registeredDisplayManager
-        val listener = displayListener
-        if (dm != null && listener != null) {
-            runCatching { dm.unregisterDisplayListener(listener) }
-        }
-        registeredDisplayManager = null
-        displayListener = null
-    }
-
-    private fun readDefaultDisplayRotation(context: Context): Int {
-        return runCatching {
-            context.getSystemService(DisplayManager::class.java)
-                ?.getDisplay(Display.DEFAULT_DISPLAY)
-                ?.rotation
-                ?: Surface.ROTATION_0
-        }.getOrDefault(Surface.ROTATION_0)
     }
 
     fun updateSpeakerRouteState(isSpeakerRoute: Boolean) {
@@ -344,13 +219,11 @@ object HyperOsSpeakerBalanceHook {
         baseRightInputGain: Float
     ) {
         val cfg = _config.value
-        val rotation = _activeRotation.value
         val dpIdentity = System.identityHashCode(dp)
         val prev = appliedSnapshots[sessionId]
         if (prev != null && prev.matches(
                 otherDpIdentity = dpIdentity,
                 otherConfig = cfg,
-                otherRotation = rotation,
                 otherCutoffs = bandCutoffs,
                 otherLeft = baseLeftBands,
                 otherRight = baseRightBands,
@@ -365,7 +238,6 @@ object HyperOsSpeakerBalanceHook {
             bandCutoffs = bandCutoffs,
             baseLeftBands = baseLeftBands,
             baseRightBands = baseRightBands,
-            rotation = rotation,
             config = cfg
         )
 
@@ -433,7 +305,7 @@ object HyperOsSpeakerBalanceHook {
         runCatching {
             Log.d(
                 TAG,
-                "applyToSession sid=$sessionId bands=${bandCutoffs.size} mode=${cfg.mode} " +
+                "applyToSession sid=$sessionId bands=${bandCutoffs.size} " +
                     "inGain=(L=$safeLeftGain,R=$safeRightGain) peakBandIdx=$maxDeltaPair " +
                     "targetL=${outL.getOrElse(maxDeltaPair) { 0f }} targetR=${outR.getOrElse(maxDeltaPair) { 0f }} " +
                     "readback=$readbackDiff errors=$stageErrors"
@@ -444,7 +316,6 @@ object HyperOsSpeakerBalanceHook {
             appliedSnapshots[sessionId] = AppliedSnapshot(
                 dpIdentity = dpIdentity,
                 config = cfg,
-                rotation = rotation,
                 cutoffs = bandCutoffs.copyOf(),
                 leftBands = baseLeftBands.copyOf(),
                 rightBands = baseRightBands.copyOf(),
@@ -472,16 +343,8 @@ object HyperOsSpeakerBalanceHook {
         bandCutoffs: FloatArray,
         baseLeftBands: FloatArray,
         baseRightBands: FloatArray,
-        rotation: Int,
         config: Config
     ): Pair<FloatArray, FloatArray> {
-        val deltas = when {
-            config.mode == Mode.DOLBY_MINUS_MISOUND -> dolbyMinusMiSoundDeltaLR
-            config.autoRotate && rotation == Surface.ROTATION_90 -> spatializer90DeltaLR
-            config.autoRotate && rotation == Surface.ROTATION_270 -> spatializer270DeltaLR
-            else -> dolbyOnlyDefaultDeltaLR
-        }
-
         val outL = FloatArray(bandCutoffs.size)
         val outR = FloatArray(bandCutoffs.size)
         val scale = config.deltaScale.coerceIn(0.5f, 1.0f)
@@ -490,7 +353,7 @@ object HyperOsSpeakerBalanceHook {
             val fc = bandCutoffs[i]
             val baseL = baseLeftBands.getOrElse(i) { 0f }
             val baseR = baseRightBands.getOrElse(i) { baseL }
-            val nearest = if (fc > 0f) deltas.minByOrNull { abs(it.first - fc) } else null
+            val nearest = if (fc > 0f) xiaomiSoundCompensationDeltaLR.minByOrNull { abs(it.first - fc) } else null
             val rawDelta = if (nearest != null && abs(nearest.first - fc) / fc <= 0.35f) {
                 nearest.second * scale
             } else {
@@ -498,12 +361,12 @@ object HyperOsSpeakerBalanceHook {
             }
             val deltaLR = if (config.swapChannels) -rawDelta else rawDelta
 
-            outL[i] = if (deltaLR < 0f) {
+            outL[i] = if (deltaLR > 0f) {
                 (baseL + deltaLR).coerceIn(-15f, 15f)
             } else {
                 baseL.coerceIn(-15f, 15f)
             }
-            outR[i] = if (deltaLR > 0f) {
+            outR[i] = if (deltaLR < 0f) {
                 (baseR - deltaLR).coerceIn(-15f, 15f)
             } else {
                 baseR.coerceIn(-15f, 15f)
@@ -512,28 +375,14 @@ object HyperOsSpeakerBalanceHook {
         return outL to outR
     }
 
-    /**
-     * Preserves the engine's calibrated input gain (including L/R balance and makeup) and adds a
-     * gentle stereo-sum loudness compensation so one-sided subtractive Pre-EQ cuts don't lower
-     * overall speaker volume.
-     */
     internal fun computeSafeInputGains(
         baseLeftInputGain: Float,
         baseRightInputGain: Float,
-        config: Config
+        @Suppress("UNUSED_PARAMETER") config: Config
     ): Pair<Float, Float> {
-        val makeupDb = computeLoudnessMakeupDb(config)
-        val safeL = (baseLeftInputGain + makeupDb).coerceIn(-12.0f, 6.0f)
-        val safeR = (baseRightInputGain + makeupDb).coerceIn(-12.0f, 6.0f)
+        val safeL = baseLeftInputGain.coerceIn(-12.0f, 6.0f)
+        val safeR = baseRightInputGain.coerceIn(-12.0f, 6.0f)
         return safeL to safeR
-    }
-
-    internal fun computeLoudnessMakeupDb(config: Config): Float {
-        val baseMakeup = when (config.mode) {
-            Mode.DOLBY_MINUS_MISOUND -> 1.5f
-            Mode.DOLBY_ONLY -> 0.8f
-        }
-        return baseMakeup * config.deltaScale.coerceIn(0.5f, 1.0f)
     }
 
     fun getDeviceCompatibilityInfo(): DeviceCompatibilityInfo {
@@ -567,36 +416,28 @@ object HyperOsSpeakerBalanceHook {
         }.getOrDefault("")
     }
 
-    fun formatPeakCutPreview(config: Config, rotation: Int): String {
-        val deltas = when {
-            config.mode == Mode.DOLBY_MINUS_MISOUND -> dolbyMinusMiSoundDeltaLR
-            config.autoRotate && rotation == Surface.ROTATION_90 -> spatializer90DeltaLR
-            config.autoRotate && rotation == Surface.ROTATION_270 -> spatializer270DeltaLR
-            else -> dolbyOnlyDefaultDeltaLR
-        }
+    fun formatPeakBoostPreview(config: Config): String {
         val scale = config.deltaScale.coerceIn(0.5f, 1.0f)
-        val peak = deltas.maxByOrNull { abs(it.second) } ?: return "0.0 dB"
+        val peak = xiaomiSoundCompensationDeltaLR.maxByOrNull { abs(it.second) } ?: return "0.0 dB"
         val signedDelta = (if (config.swapChannels) -peak.second else peak.second) * scale
-        val targetCh = if (signedDelta < 0f) "L" else "R"
-        val cutDb = -abs(signedDelta)
+        val boostTargetCh = if (signedDelta < 0f) "R" else "L"
+        val untouchedCh = if (signedDelta < 0f) "L" else "R"
+        val boostDb = abs(signedDelta)
         val freqLabel = if (peak.first >= 1000f) {
             String.format(Locale.US, "%.1f kHz", peak.first / 1000f)
         } else {
             String.format(Locale.US, "%.0f Hz", peak.first)
         }
-        val makeupDb = computeLoudnessMakeupDb(config)
-        return String.format(Locale.US, "Peak cut: %.1f dB %s @ %s · Makeup +%.1f dB", cutDb, targetCh, freqLabel, makeupDb)
+        return String.format(Locale.US, "Peak boost: +%.1f dB %s @ %s · %s untouched (0.0 dB)", boostDb, boostTargetCh, freqLabel, untouchedCh)
     }
 
     internal fun resetForTesting(context: Context? = null) {
         synchronized(lock) {
-            unregisterDisplayListenerLocked()
             activeCallbackOwner = null
             onReapplyNeeded = null
             appliedSnapshots.clear()
             prefs?.edit()?.clear()?.commit()
             _config.value = Config()
-            _activeRotation.value = Surface.ROTATION_0
             _lastSpeakerRouteActive.value = true
             _lastEngineStatus.value = "Waiting for audio engine"
             initialized = false
