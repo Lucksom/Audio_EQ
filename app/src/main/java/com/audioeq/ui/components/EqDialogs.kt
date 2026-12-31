@@ -2557,6 +2557,8 @@ fun SettingsAndDiagnosticsSheet(
                 }
             }
 
+            HyperOsSpeakerSettingsSection()
+
             SettingsGroupCard(title = "BACKUP & RESTORE") {
                 var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
                 val exportLauncher = rememberLauncherForActivityResult(

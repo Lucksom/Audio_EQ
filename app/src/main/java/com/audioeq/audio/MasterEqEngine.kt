@@ -287,6 +287,7 @@ class MasterEqEngine(
     init {
         hardwareEffectSupported = detectHardwareEffect()
         vendorOffloadEqualizerDetected = detectVendorOffloadEqualizer()
+        HyperOsSpeakerBalanceHook.attachEngineCallback(this, context) { scheduleCoalescedUpdate() }
         registerReceiversAndCallbacks()
         knownSessions.add(0)
         dspHandler.post {
@@ -1178,6 +1179,7 @@ class MasterEqEngine(
         lastAppliedEqKey.remove(sid)
         lastAppliedBassKey.remove(sid)
         lastAppliedLoudnessMb.remove(sid)
+        HyperOsSpeakerBalanceHook.onSessionDetached(sid)
     }
 
     private fun rebuildAllSessionsInternal() {
@@ -1256,6 +1258,7 @@ class MasterEqEngine(
             OutputRoute.SPEAKER
         }
         val isSpeakerRoute = (activeRoute == OutputRoute.SPEAKER)
+        HyperOsSpeakerBalanceHook.updateSpeakerRouteState(isSpeakerRoute)
         val effectiveHpProfile = params.headphoneProfile
 
         val calCurve = DoubleArray(31)
@@ -1439,56 +1442,67 @@ class MasterEqEngine(
                     lastAppliedPostEq.remove(sid)
                     lastAppliedPostEqR.remove(sid)
                     lastAppliedPreamp.remove(sid)
+                    HyperOsSpeakerBalanceHook.onSessionDetached(sid)
                     if (sid == 0 && (currentMode == EngineMode.LEGACY || privilegedMix0FallbackActive) && sessionEnabled) {
                         scheduleSession0Recovery()
                     }
                     continue
                 }
-                val prevPre = lastAppliedPreamp[sid]
-                val preKey = leftInputGain * 100f + rightInputGain
-                if (prevPre == null || abs(prevPre - preKey) >= 0.02f) {
-                    if (!params.splitLREnabled && abs(leftInputGain - rightInputGain) < 0.01f) {
-                        dp.setInputGainAllChannelsTo(leftInputGain)
-                    } else {
-                        dp.setInputGainbyChannel(0, leftInputGain)
-                        dp.setInputGainbyChannel(1, rightInputGain)
-                    }
-                    lastAppliedPreamp[sid] = preKey
-                }
-
                 val sessionBands = dpBandCounts[sid] ?: if (params.compatibility10Band) 10 else 31
                 val usePostEq = dpPostEqEnabled[sid] == true
                 val isPrivilegedPostEq = usePostEq && currentMode != EngineMode.LEGACY
                 val (bandCutoffs, effL) = map31ToSessionBands(targetL31, sessionBands, effectiveEnabled)
                 val (_, effR) = map31ToSessionBands(targetR31, sessionBands, effectiveEnabled)
 
-                val prevL = lastAppliedL[sid]?.takeIf { it.size == sessionBands }
-                    ?: FloatArray(sessionBands) { Float.NaN }.also { lastAppliedL[sid] = it }
-                val prevR = lastAppliedR[sid]?.takeIf { it.size == sessionBands }
-                    ?: FloatArray(sessionBands) { Float.NaN }.also { lastAppliedR[sid] = it }
+                val speakerHookActive = HyperOsSpeakerBalanceHook.isActiveFor(sessionEnabled, isSpeakerRoute)
+                if (!speakerHookActive && HyperOsSpeakerBalanceHook.clearSessionIfNeeded(sid)) {
+                    lastAppliedL.remove(sid)
+                    lastAppliedR.remove(sid)
+                    lastAppliedPreamp.remove(sid)
+                    lastAppliedLimiterKey.remove(sid)
+                }
 
-                for (k in 0 until sessionBands) {
-                    val preL = effL[k]
-                    val preR = effR[k]
-                    if (!params.splitLREnabled) {
-                        if (prevL[k].isNaN() || abs(prevL[k] - preL) >= 0.05f ||
-                            prevR[k].isNaN() || abs(prevR[k] - preL) >= 0.05f
-                        ) {
-                            val band = DynamicsProcessing.EqBand(true, bandCutoffs[k], preL)
-                            dp.setPreEqBandAllChannelsTo(k, band)
-                            prevL[k] = preL
-                            prevR[k] = preL
+                if (!speakerHookActive) {
+                    val prevPre = lastAppliedPreamp[sid]
+                    val preKey = leftInputGain * 100f + rightInputGain
+                    if (prevPre == null || abs(prevPre - preKey) >= 0.02f) {
+                        if (!params.splitLREnabled && abs(leftInputGain - rightInputGain) < 0.01f) {
+                            dp.setInputGainAllChannelsTo(leftInputGain)
+                        } else {
+                            dp.setInputGainbyChannel(0, leftInputGain)
+                            dp.setInputGainbyChannel(1, rightInputGain)
                         }
-                    } else {
-                        if (prevL[k].isNaN() || abs(prevL[k] - preL) >= 0.05f) {
-                            val band = DynamicsProcessing.EqBand(true, bandCutoffs[k], preL)
-                            dp.setPreEqBandByChannelIndex(0, k, band)
-                            prevL[k] = preL
-                        }
-                        if (prevR[k].isNaN() || abs(prevR[k] - preR) >= 0.05f) {
-                            val band = DynamicsProcessing.EqBand(true, bandCutoffs[k], preR)
-                            dp.setPreEqBandByChannelIndex(1, k, band)
-                            prevR[k] = preR
+                        lastAppliedPreamp[sid] = preKey
+                    }
+
+                    val prevL = lastAppliedL[sid]?.takeIf { it.size == sessionBands }
+                        ?: FloatArray(sessionBands) { Float.NaN }.also { lastAppliedL[sid] = it }
+                    val prevR = lastAppliedR[sid]?.takeIf { it.size == sessionBands }
+                        ?: FloatArray(sessionBands) { Float.NaN }.also { lastAppliedR[sid] = it }
+
+                    for (k in 0 until sessionBands) {
+                        val preL = effL[k]
+                        val preR = effR[k]
+                        if (!params.splitLREnabled) {
+                            if (prevL[k].isNaN() || abs(prevL[k] - preL) >= 0.05f ||
+                                prevR[k].isNaN() || abs(prevR[k] - preL) >= 0.05f
+                            ) {
+                                val band = DynamicsProcessing.EqBand(true, bandCutoffs[k], preL)
+                                dp.setPreEqBandAllChannelsTo(k, band)
+                                prevL[k] = preL
+                                prevR[k] = preL
+                            }
+                        } else {
+                            if (prevL[k].isNaN() || abs(prevL[k] - preL) >= 0.05f) {
+                                val band = DynamicsProcessing.EqBand(true, bandCutoffs[k], preL)
+                                dp.setPreEqBandByChannelIndex(0, k, band)
+                                prevL[k] = preL
+                            }
+                            if (prevR[k].isNaN() || abs(prevR[k] - preR) >= 0.05f) {
+                                val band = DynamicsProcessing.EqBand(true, bandCutoffs[k], preR)
+                                dp.setPreEqBandByChannelIndex(1, k, band)
+                                prevR[k] = preR
+                            }
                         }
                     }
                 }
@@ -1890,28 +1904,40 @@ class MasterEqEngine(
                     }
                 }
 
-                val isLegacyMode = currentMode == EngineMode.LEGACY
-                val limActive = sessionEnabled && (params.limiterEnabled || intentionalBassLiftActive || isLegacyMode)
-                val limAttackMs = 1.0f
-                val limReleaseMs = if (isLegacyMode) 65.0f else 25.0f
-                val limRatio = 4.0f
-                val limCeilingDb = effectiveLimiterCeilingDb
-                val limKey = (if (limActive) 1 else 0) * 10000 +
-                    (if (isLegacyMode) 100000 else 0) +
-                    (limCeilingDb * 100f).roundToInt()
-                if (lastAppliedLimiterKey[sid] != limKey) {
-                    val lim = DynamicsProcessing.Limiter(
-                        true,
-                        limActive,
-                        0,
-                        limAttackMs,
-                        limReleaseMs,
-                        limRatio,
-                        limCeilingDb,
-                        0.0f
+                if (!speakerHookActive) {
+                    val isLegacyMode = currentMode == EngineMode.LEGACY
+                    val limActive = sessionEnabled && (params.limiterEnabled || intentionalBassLiftActive || isLegacyMode)
+                    val limAttackMs = 1.0f
+                    val limReleaseMs = if (isLegacyMode) 65.0f else 25.0f
+                    val limRatio = 4.0f
+                    val limCeilingDb = effectiveLimiterCeilingDb
+                    val limKey = (if (limActive) 1 else 0) * 10000 +
+                        (if (isLegacyMode) 100000 else 0) +
+                        (limCeilingDb * 100f).roundToInt()
+                    if (lastAppliedLimiterKey[sid] != limKey) {
+                        val lim = DynamicsProcessing.Limiter(
+                            true,
+                            limActive,
+                            0,
+                            limAttackMs,
+                            limReleaseMs,
+                            limRatio,
+                            limCeilingDb,
+                            0.0f
+                        )
+                        dp.setLimiterAllChannelsTo(lim)
+                        lastAppliedLimiterKey[sid] = limKey
+                    }
+                } else {
+                    HyperOsSpeakerBalanceHook.applyToSession(
+                        dp = dp,
+                        sessionId = sid,
+                        bandCutoffs = bandCutoffs,
+                        baseLeftBands = effL,
+                        baseRightBands = if (params.splitLREnabled) effR else effL,
+                        baseLeftInputGain = leftInputGain,
+                        baseRightInputGain = rightInputGain
                     )
-                    dp.setLimiterAllChannelsTo(lim)
-                    lastAppliedLimiterKey[sid] = limKey
                 }
                 if (dp.enabled != sessionEnabled) {
                     val rc = runCatching { dp.setEnabled(sessionEnabled) }.getOrDefault(AudioEffect.ERROR)
@@ -2320,6 +2346,7 @@ class MasterEqEngine(
     }
 
     fun release() {
+        HyperOsSpeakerBalanceHook.detachEngineCallback(this)
         try {
             context.unregisterReceiver(sessionReceiver)
         } catch (_: Exception) {

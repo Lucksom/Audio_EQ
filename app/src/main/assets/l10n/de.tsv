@@ -544,3 +544,26 @@ Open Release	Release öffnen
 ~No GitHub releases published yet for {}.	Für {1} wurden noch keine GitHub-Releases veröffentlicht.
 GitHub API rate limit reached. Please try again later.	GitHub-API-Limit erreicht. Bitte später erneut versuchen.
 Received invalid release metadata from GitHub.	Ungültige Release-Daten von GitHub erhalten.
+
+# ---------- HyperOS Speaker Optimization ----------
+HYPEROS SPEAKER OPTIMIZATION	HYPEROS-LAUTSPRECHEROPTIMIERUNG
+For HyperOS only · Tested and extracted from POCO F7 (onyx)	Nur für HyperOS · Getestet & extrahiert vom POCO F7 (onyx)
+~Detected: {} · {}	Erkannt: {1} · {2}
+Speaker optimization	Lautsprecheroptimierung
+Asymmetric L/R balance & headroom trim on built-in speakers only (resets to 0 dB on headphones/Bluetooth)	Asymmetrische L/R-Balance & Headroom-Trim nur für interne Lautsprecher (setzt bei Kopfhörern/Bluetooth auf 0 dB zurück)
+Disabled · Standard EQ active	Deaktiviert · Standard-EQ aktiv
+Standby · Non-speaker output (0.0 dB)	Bereitschaft · Kein Lautsprecher-Ausgang (0,0 dB)
+Active · Built-in Speaker · Dolby − MiSound	Aktiv · Interne Lautsprecher · Dolby − MiSound
+~Active · Built-in Speaker · Dolby Only ({})	Aktiv · Interne Lautsprecher · Nur Dolby ({1})
+Compensation Mode	Kompensationsmodus
+Dolby − MiSound	Dolby − MiSound
+Dolby Only	Nur Dolby
+Turn off if Dolby Atmos is ON — leaving Dolby − MiSound active with Dolby on double-cuts the earpiece.	Ausschalten, wenn Dolby Atmos EIN ist – sonst wird die Hörmuschel doppelt abgesenkt.
+Use when system MiSound is disabled.	Verwenden, wenn MiSound im System deaktiviert ist.
+Auto-rotate profile (0° / 90° / 270°)	Profil automatisch drehen (0° / 90° / 270°)
+Switches landscape spatializer curves by screen rotation in Dolby Only mode	Wechselt Querformat-Spatializer-Kurven je nach Drehung im Modus „Nur Dolby“
+Swap Left / Right channels	Links / Rechts tauschen
+Mirrors the correction curve onto the opposite channel if earpiece L/R is inverted	Spiegelt die Korrektur auf den anderen Kanal, falls L/R vertauscht ist
+Compensation strength	Kompensationsstärke
+Scale attenuation depth (50%–100%) by ear if upper-mids sound over-damped	Absenkung nach Gehör skalieren (50 %–100 %), falls obere Mitten zu stark gedämpft klingen
+
