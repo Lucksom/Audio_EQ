@@ -136,7 +136,7 @@ fun HyperOsSpeakerSettingsSection(modifier: Modifier = Modifier) {
 
         V7SwitchRow(
             title = "Speaker optimization",
-            subtitle = "Asymmetric L/R balance & headroom trim on built-in speakers only (resets to 0 dB on headphones/Bluetooth)",
+            subtitle = "Loudness-matched L/R balance on built-in speakers only (resets to 0 dB on headphones/Bluetooth)",
             checked = config.enabled,
             enabled = true,
             onCheckedChange = { checked ->

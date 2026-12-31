@@ -550,7 +550,7 @@ HYPEROS SPEAKER OPTIMIZATION	HYPEROS-LAUTSPRECHEROPTIMIERUNG
 For HyperOS only · Tested and extracted from POCO F7 (onyx)	Nur für HyperOS · Getestet & extrahiert vom POCO F7 (onyx)
 ~Detected: {} · {}	Erkannt: {1} · {2}
 Speaker optimization	Lautsprecheroptimierung
-Asymmetric L/R balance & headroom trim on built-in speakers only (resets to 0 dB on headphones/Bluetooth)	Asymmetrische L/R-Balance & Headroom-Trim nur für interne Lautsprecher (setzt bei Kopfhörern/Bluetooth auf 0 dB zurück)
+Loudness-matched L/R balance on built-in speakers only (resets to 0 dB on headphones/Bluetooth)	Lautstärkeangepasste L/R-Balance nur für interne Lautsprecher (setzt bei Kopfhörern/Bluetooth auf 0 dB zurück)
 Disabled · Standard EQ active	Deaktiviert · Standard-EQ aktiv
 Standby · Non-speaker output (0.0 dB)	Bereitschaft · Kein Lautsprecher-Ausgang (0,0 dB)
 Active · Built-in Speaker · Dolby − MiSound	Aktiv · Interne Lautsprecher · Dolby − MiSound
@@ -567,7 +567,7 @@ Mirrors the correction curve onto the opposite channel if earpiece L/R is invert
 Compensation strength	Kompensationsstärke
 Scale attenuation depth (50%–100%) by ear if upper-mids sound over-damped	Absenkung nach Gehör skalieren (50 %–100 %), falls obere Mitten zu stark gedämpft klingen
 ~Engine: {}	Engine: {1}
-~Peak cut: {} dB {} @ {} · Trim -1.5 dB	Max. Absenkung: {1} dB {2} @ {3} · Trim −1,5 dB
+~Peak cut: {} dB {} @ {} · Makeup +{} dB	Max. Absenkung: {1} dB {2} @ {3} · Makeup +{4} dB
 Waiting for audio engine	Warte auf Audio-Engine
 Disabled	Deaktiviert
 Bypassed (non-speaker route)	Umgangen (kein Lautsprecher-Ausgang)

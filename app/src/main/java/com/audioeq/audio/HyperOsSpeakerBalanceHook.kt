@@ -396,10 +396,9 @@ object HyperOsSpeakerBalanceHook {
         }
 
         val (safeLeftGain, safeRightGain) = computeSafeInputGains(
-            baseLeftBands = baseLeftBands,
-            baseRightBands = baseRightBands,
             baseLeftInputGain = baseLeftInputGain,
-            baseRightInputGain = baseRightInputGain
+            baseRightInputGain = baseRightInputGain,
+            config = cfg
         )
         runCatching {
             dp.setInputGainbyChannel(0, safeLeftGain)
@@ -413,10 +412,10 @@ object HyperOsSpeakerBalanceHook {
                 true,
                 true,
                 0,
-                2.0f,
-                60.0f,
-                10.0f,
-                -1.0f,
+                1.0f,
+                35.0f,
+                6.0f,
+                -0.2f,
                 0.0f
             )
             dp.setLimiterAllChannelsTo(antiDistortionLimiter)
@@ -514,28 +513,27 @@ object HyperOsSpeakerBalanceHook {
     }
 
     /**
-     * Ensures at least (-maxPositiveBoost - 1.5 dB) input headroom to prevent clipping against
-     * MiSound's loudness boost without double-subtracting preamp cuts already applied by the engine.
+     * Preserves the engine's calibrated input gain (including L/R balance and makeup) and adds a
+     * gentle stereo-sum loudness compensation so one-sided subtractive Pre-EQ cuts don't lower
+     * overall speaker volume.
      */
     internal fun computeSafeInputGains(
-        baseLeftBands: FloatArray,
-        baseRightBands: FloatArray,
         baseLeftInputGain: Float,
-        baseRightInputGain: Float
+        baseRightInputGain: Float,
+        config: Config
     ): Pair<Float, Float> {
-        var maxPositiveBoost = 0f
-        for (i in baseLeftBands.indices) {
-            val l = baseLeftBands[i].coerceAtLeast(0f)
-            val r = baseRightBands.getOrElse(i) { 0f }.coerceAtLeast(0f)
-            if (l > maxPositiveBoost) maxPositiveBoost = l
-            if (r > maxPositiveBoost) maxPositiveBoost = r
-        }
-        val targetCeiling = -maxPositiveBoost - 1.5f
-        val currentMaxInput = maxOf(baseLeftInputGain, baseRightInputGain)
-        val extraCut = (targetCeiling - currentMaxInput).coerceAtMost(0f)
-        val safeL = (baseLeftInputGain + extraCut).coerceIn(-12.0f, 6.0f)
-        val safeR = (baseRightInputGain + extraCut).coerceIn(-12.0f, 6.0f)
+        val makeupDb = computeLoudnessMakeupDb(config)
+        val safeL = (baseLeftInputGain + makeupDb).coerceIn(-12.0f, 6.0f)
+        val safeR = (baseRightInputGain + makeupDb).coerceIn(-12.0f, 6.0f)
         return safeL to safeR
+    }
+
+    internal fun computeLoudnessMakeupDb(config: Config): Float {
+        val baseMakeup = when (config.mode) {
+            Mode.DOLBY_MINUS_MISOUND -> 1.5f
+            Mode.DOLBY_ONLY -> 0.8f
+        }
+        return baseMakeup * config.deltaScale.coerceIn(0.5f, 1.0f)
     }
 
     fun getDeviceCompatibilityInfo(): DeviceCompatibilityInfo {
@@ -586,7 +584,8 @@ object HyperOsSpeakerBalanceHook {
         } else {
             String.format(Locale.US, "%.0f Hz", peak.first)
         }
-        return String.format(Locale.US, "Peak cut: %.1f dB %s @ %s · Trim -1.5 dB", cutDb, targetCh, freqLabel)
+        val makeupDb = computeLoudnessMakeupDb(config)
+        return String.format(Locale.US, "Peak cut: %.1f dB %s @ %s · Makeup +%.1f dB", cutDb, targetCh, freqLabel, makeupDb)
     }
 
     internal fun resetForTesting(context: Context? = null) {

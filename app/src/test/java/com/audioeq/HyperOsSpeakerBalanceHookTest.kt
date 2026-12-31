@@ -128,44 +128,38 @@ class HyperOsSpeakerBalanceHookTest {
     }
 
     @Test
-    fun `safe input gain prevents double headroom subtraction and preserves balance`() {
-        val flat = floatArrayOf(0f, 0f)
+    fun `safe input gain preserves engine gain applies loudness makeup and preserves balance`() {
         val (flatL, flatR) = HyperOsSpeakerBalanceHook.computeSafeInputGains(
-            baseLeftBands = flat,
-            baseRightBands = flat,
             baseLeftInputGain = 0f,
-            baseRightInputGain = 0f
+            baseRightInputGain = 0f,
+            config = Config(enabled = true, mode = Mode.DOLBY_MINUS_MISOUND, deltaScale = 1.0f)
         )
-        assertEquals(-1.5f, flatL, 0.01f)
-        assertEquals(-1.5f, flatR, 0.01f)
+        assertEquals(1.5f, flatL, 0.01f)
+        assertEquals(1.5f, flatR, 0.01f)
 
-        val boosted = floatArrayOf(5.0f, 2.0f)
-        val (noPreL, noPreR) = HyperOsSpeakerBalanceHook.computeSafeInputGains(
-            baseLeftBands = boosted,
-            baseRightBands = boosted,
+        val (dolbyOnlyL, dolbyOnlyR) = HyperOsSpeakerBalanceHook.computeSafeInputGains(
             baseLeftInputGain = 0f,
-            baseRightInputGain = 0f
+            baseRightInputGain = 0f,
+            config = Config(enabled = true, mode = Mode.DOLBY_ONLY, deltaScale = 0.5f)
         )
-        assertEquals(-6.5f, noPreL, 0.01f)
-        assertEquals(-6.5f, noPreR, 0.01f)
-
-        val (alreadyPreampL, alreadyPreampR) = HyperOsSpeakerBalanceHook.computeSafeInputGains(
-            baseLeftBands = boosted,
-            baseRightBands = boosted,
-            baseLeftInputGain = -5.0f,
-            baseRightInputGain = -5.0f
-        )
-        assertEquals(-6.5f, alreadyPreampL, 0.01f)
-        assertEquals(-6.5f, alreadyPreampR, 0.01f)
+        assertEquals(0.4f, dolbyOnlyL, 0.01f)
+        assertEquals(0.4f, dolbyOnlyR, 0.01f)
 
         val (balancedL, balancedR) = HyperOsSpeakerBalanceHook.computeSafeInputGains(
-            baseLeftBands = flat,
-            baseRightBands = flat,
-            baseLeftInputGain = 0f,
-            baseRightInputGain = -2.0f
+            baseLeftInputGain = 1.0f,
+            baseRightInputGain = -1.0f,
+            config = Config(enabled = true, mode = Mode.DOLBY_MINUS_MISOUND, deltaScale = 1.0f)
         )
-        assertEquals(-1.5f, balancedL, 0.01f)
-        assertEquals(-3.5f, balancedR, 0.01f)
+        assertEquals(2.5f, balancedL, 0.01f)
+        assertEquals(0.5f, balancedR, 0.01f)
+
+        val (clampedL, clampedR) = HyperOsSpeakerBalanceHook.computeSafeInputGains(
+            baseLeftInputGain = 5.5f,
+            baseRightInputGain = 5.5f,
+            config = Config(enabled = true, mode = Mode.DOLBY_MINUS_MISOUND, deltaScale = 1.0f)
+        )
+        assertEquals(6.0f, clampedL, 0.01f)
+        assertEquals(6.0f, clampedR, 0.01f)
     }
 
     @Test
