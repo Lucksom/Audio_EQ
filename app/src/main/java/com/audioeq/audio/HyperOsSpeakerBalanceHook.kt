@@ -7,16 +7,19 @@ import android.media.audiofx.DynamicsProcessing
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.Display
 import android.view.Surface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 object HyperOsSpeakerBalanceHook {
 
+    private const val TAG = "SpeakerHook"
     private const val PREFS_NAME = "hyperos_speaker_balance_hook"
     private const val KEY_ENABLED = "speaker_balance_enabled"
     private const val KEY_MODE = "speaker_balance_mode"
@@ -51,6 +54,7 @@ object HyperOsSpeakerBalanceHook {
     )
 
     private data class AppliedSnapshot(
+        val dpIdentity: Int,
         val config: Config,
         val rotation: Int,
         val cutoffs: FloatArray,
@@ -60,6 +64,7 @@ object HyperOsSpeakerBalanceHook {
         val rightInputGain: Float
     ) {
         fun matches(
+            otherDpIdentity: Int,
             otherConfig: Config,
             otherRotation: Int,
             otherCutoffs: FloatArray,
@@ -68,7 +73,9 @@ object HyperOsSpeakerBalanceHook {
             otherInL: Float,
             otherInR: Float
         ): Boolean {
-            if (config != otherConfig || rotation != otherRotation) return false
+            if (dpIdentity != otherDpIdentity || config != otherConfig || rotation != otherRotation) {
+                return false
+            }
             if (abs(leftInputGain - otherInL) >= 0.01f || abs(rightInputGain - otherInR) >= 0.01f) {
                 return false
             }
@@ -169,6 +176,9 @@ object HyperOsSpeakerBalanceHook {
     private val _lastSpeakerRouteActive = MutableStateFlow(true)
     val lastSpeakerRouteActive: StateFlow<Boolean> = _lastSpeakerRouteActive.asStateFlow()
 
+    private val _lastEngineStatus = MutableStateFlow("Waiting for audio engine")
+    val lastEngineStatus: StateFlow<String> = _lastEngineStatus.asStateFlow()
+
     fun ensureInitialized(context: Context) {
         synchronized(lock) {
             if (initialized && appContext != null) return
@@ -191,9 +201,10 @@ object HyperOsSpeakerBalanceHook {
     fun updateConfig(context: Context, transform: (Config) -> Config) {
         ensureInitialized(context)
         val callback: (() -> Unit)?
+        val sanitized: Config
         synchronized(lock) {
             val raw = transform(_config.value)
-            val sanitized = raw.copy(deltaScale = raw.deltaScale.coerceIn(0.5f, 1.0f))
+            sanitized = raw.copy(deltaScale = raw.deltaScale.coerceIn(0.5f, 1.0f))
             _config.value = sanitized
             prefs?.edit()
                 ?.putBoolean(KEY_ENABLED, sanitized.enabled)
@@ -204,6 +215,18 @@ object HyperOsSpeakerBalanceHook {
                 ?.apply()
             callback = onReapplyNeeded
         }
+        runCatching {
+            Log.d(
+                TAG,
+                "updateConfig enabled=${sanitized.enabled} mode=${sanitized.mode} swap=${sanitized.swapChannels} " +
+                    "autoRotate=${sanitized.autoRotate} scale=${sanitized.deltaScale} hasCallback=${callback != null}"
+            )
+        }
+        if (!sanitized.enabled) {
+            _lastEngineStatus.value = "Disabled"
+        } else if (callback == null) {
+            _lastEngineStatus.value = "Waiting for audio engine"
+        }
         callback?.invoke()
     }
 
@@ -213,6 +236,7 @@ object HyperOsSpeakerBalanceHook {
         synchronized(lock) {
             activeCallbackOwner = owner
             onReapplyNeeded = reapplyCallback
+            appliedSnapshots.clear()
             unregisterDisplayListenerLocked()
             val dm = appCtx.getSystemService(DisplayManager::class.java)
             if (dm != null) {
@@ -275,6 +299,27 @@ object HyperOsSpeakerBalanceHook {
         if (_lastSpeakerRouteActive.value != isSpeakerRoute) {
             _lastSpeakerRouteActive.value = isSpeakerRoute
         }
+        if (!_config.value.enabled) {
+            _lastEngineStatus.value = "Disabled"
+        } else if (!isSpeakerRoute) {
+            _lastEngineStatus.value = "Bypassed (non-speaker route)"
+        }
+    }
+
+    fun noteNoDpSession(hasNativeEq: Boolean) {
+        if (_config.value.enabled && _lastSpeakerRouteActive.value) {
+            _lastEngineStatus.value = if (hasNativeEq) {
+                "Legacy 5-band FX active (requires DynamicsProcessing)"
+            } else {
+                "Waiting for active audio session"
+            }
+        }
+    }
+
+    fun noteEngineInactive(reason: String) {
+        if (_config.value.enabled && _lastSpeakerRouteActive.value) {
+            _lastEngineStatus.value = reason
+        }
     }
 
     fun isActiveFor(sessionEnabled: Boolean, isSpeakerRoute: Boolean): Boolean {
@@ -300,8 +345,10 @@ object HyperOsSpeakerBalanceHook {
     ) {
         val cfg = _config.value
         val rotation = _activeRotation.value
+        val dpIdentity = System.identityHashCode(dp)
         val prev = appliedSnapshots[sessionId]
         if (prev != null && prev.matches(
+                otherDpIdentity = dpIdentity,
                 otherConfig = cfg,
                 otherRotation = rotation,
                 otherCutoffs = bandCutoffs,
@@ -321,10 +368,31 @@ object HyperOsSpeakerBalanceHook {
             rotation = rotation,
             config = cfg
         )
-        for (i in bandCutoffs.indices) {
-            val fc = bandCutoffs[i]
-            dp.setPreEqBandByChannelIndex(0, i, DynamicsProcessing.EqBand(true, fc, outL[i]))
-            dp.setPreEqBandByChannelIndex(1, i, DynamicsProcessing.EqBand(true, fc, outR[i]))
+
+        val stageErrors = mutableListOf<String>()
+
+        val preEqResult = runCatching {
+            val leftEq = DynamicsProcessing.Eq(true, true, bandCutoffs.size)
+            val rightEq = DynamicsProcessing.Eq(true, true, bandCutoffs.size)
+            for (i in bandCutoffs.indices) {
+                val fc = bandCutoffs[i]
+                leftEq.setBand(i, DynamicsProcessing.EqBand(true, fc, outL[i]))
+                rightEq.setBand(i, DynamicsProcessing.EqBand(true, fc, outR[i]))
+            }
+            dp.setPreEqByChannelIndex(0, leftEq)
+            dp.setPreEqByChannelIndex(1, rightEq)
+        }
+        if (preEqResult.isFailure) {
+            val fallbackResult = runCatching {
+                for (i in bandCutoffs.indices) {
+                    val fc = bandCutoffs[i]
+                    dp.setPreEqBandByChannelIndex(0, i, DynamicsProcessing.EqBand(true, fc, outL[i]))
+                    dp.setPreEqBandByChannelIndex(1, i, DynamicsProcessing.EqBand(true, fc, outR[i]))
+                }
+            }
+            if (fallbackResult.isFailure) {
+                stageErrors += "PreEq:${fallbackResult.exceptionOrNull()?.javaClass?.simpleName ?: "err"}"
+            }
         }
 
         val (safeLeftGain, safeRightGain) = computeSafeInputGains(
@@ -333,30 +401,72 @@ object HyperOsSpeakerBalanceHook {
             baseLeftInputGain = baseLeftInputGain,
             baseRightInputGain = baseRightInputGain
         )
-        dp.setInputGainbyChannel(0, safeLeftGain)
-        dp.setInputGainbyChannel(1, safeRightGain)
+        runCatching {
+            dp.setInputGainbyChannel(0, safeLeftGain)
+            dp.setInputGainbyChannel(1, safeRightGain)
+        }.onFailure { err ->
+            stageErrors += "InGain:${err.javaClass.simpleName}"
+        }
 
-        val antiDistortionLimiter = DynamicsProcessing.Limiter(
-            true,
-            true,
-            0,
-            2.0f,
-            60.0f,
-            10.0f,
-            -1.0f,
-            0.0f
-        )
-        dp.setLimiterAllChannelsTo(antiDistortionLimiter)
+        runCatching {
+            val antiDistortionLimiter = DynamicsProcessing.Limiter(
+                true,
+                true,
+                0,
+                2.0f,
+                60.0f,
+                10.0f,
+                -1.0f,
+                0.0f
+            )
+            dp.setLimiterAllChannelsTo(antiDistortionLimiter)
+        }.onFailure { err ->
+            stageErrors += "Lim:${err.javaClass.simpleName}"
+        }
 
-        appliedSnapshots[sessionId] = AppliedSnapshot(
-            config = cfg,
-            rotation = rotation,
-            cutoffs = bandCutoffs.copyOf(),
-            leftBands = baseLeftBands.copyOf(),
-            rightBands = baseRightBands.copyOf(),
-            leftInputGain = baseLeftInputGain,
-            rightInputGain = baseRightInputGain
-        )
+        val maxDeltaPair = bandCutoffs.indices.maxByOrNull { abs(outL[it] - outR[it]) } ?: 0
+        val readbackDiff = runCatching {
+            val readL = dp.getPreEqByChannelIndex(0).getBand(maxDeltaPair).gain
+            val readR = dp.getPreEqByChannelIndex(1).getBand(maxDeltaPair).gain
+            String.format(Locale.US, "Δ=%.1fdB@%.0fHz", abs(readL - readR), bandCutoffs.getOrElse(maxDeltaPair) { 0f })
+        }.getOrNull()
+
+        runCatching {
+            Log.d(
+                TAG,
+                "applyToSession sid=$sessionId bands=${bandCutoffs.size} mode=${cfg.mode} " +
+                    "inGain=(L=$safeLeftGain,R=$safeRightGain) peakBandIdx=$maxDeltaPair " +
+                    "targetL=${outL.getOrElse(maxDeltaPair) { 0f }} targetR=${outR.getOrElse(maxDeltaPair) { 0f }} " +
+                    "readback=$readbackDiff errors=$stageErrors"
+            )
+        }
+
+        if (stageErrors.isEmpty()) {
+            appliedSnapshots[sessionId] = AppliedSnapshot(
+                dpIdentity = dpIdentity,
+                config = cfg,
+                rotation = rotation,
+                cutoffs = bandCutoffs.copyOf(),
+                leftBands = baseLeftBands.copyOf(),
+                rightBands = baseRightBands.copyOf(),
+                leftInputGain = baseLeftInputGain,
+                rightInputGain = baseRightInputGain
+            )
+            _lastEngineStatus.value = buildString {
+                append("DP Active · Session ")
+                append(sessionId)
+                append(" · ")
+                append(bandCutoffs.size)
+                append("-band")
+                if (readbackDiff != null) {
+                    append(" · ")
+                    append(readbackDiff)
+                }
+            }
+        } else {
+            appliedSnapshots.remove(sessionId)
+            _lastEngineStatus.value = "HAL partial/error (${stageErrors.joinToString(", ")})"
+        }
     }
 
     internal fun computePerChannelPreEqGains(
@@ -459,6 +569,26 @@ object HyperOsSpeakerBalanceHook {
         }.getOrDefault("")
     }
 
+    fun formatPeakCutPreview(config: Config, rotation: Int): String {
+        val deltas = when {
+            config.mode == Mode.DOLBY_MINUS_MISOUND -> dolbyMinusMiSoundDeltaLR
+            config.autoRotate && rotation == Surface.ROTATION_90 -> spatializer90DeltaLR
+            config.autoRotate && rotation == Surface.ROTATION_270 -> spatializer270DeltaLR
+            else -> dolbyOnlyDefaultDeltaLR
+        }
+        val scale = config.deltaScale.coerceIn(0.5f, 1.0f)
+        val peak = deltas.maxByOrNull { abs(it.second) } ?: return "0.0 dB"
+        val signedDelta = (if (config.swapChannels) -peak.second else peak.second) * scale
+        val targetCh = if (signedDelta < 0f) "L" else "R"
+        val cutDb = -abs(signedDelta)
+        val freqLabel = if (peak.first >= 1000f) {
+            String.format(Locale.US, "%.1f kHz", peak.first / 1000f)
+        } else {
+            String.format(Locale.US, "%.0f Hz", peak.first)
+        }
+        return String.format(Locale.US, "Peak cut: %.1f dB %s @ %s · Trim -1.5 dB", cutDb, targetCh, freqLabel)
+    }
+
     internal fun resetForTesting(context: Context? = null) {
         synchronized(lock) {
             unregisterDisplayListenerLocked()
@@ -469,6 +599,7 @@ object HyperOsSpeakerBalanceHook {
             _config.value = Config()
             _activeRotation.value = Surface.ROTATION_0
             _lastSpeakerRouteActive.value = true
+            _lastEngineStatus.value = "Waiting for audio engine"
             initialized = false
             prefs = null
             appContext = null

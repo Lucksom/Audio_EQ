@@ -21,6 +21,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,7 +32,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.audioeq.audio.HyperOsSpeakerBalanceHook
 import com.audioeq.audio.HyperOsSpeakerBalanceHook.Mode
 import com.audioeq.ui.l10n.Text
@@ -49,9 +49,10 @@ fun HyperOsSpeakerSettingsSection(modifier: Modifier = Modifier) {
         HyperOsSpeakerBalanceHook.ensureInitialized(context)
     }
 
-    val config by HyperOsSpeakerBalanceHook.config.collectAsStateWithLifecycle()
-    val rotation by HyperOsSpeakerBalanceHook.activeRotation.collectAsStateWithLifecycle()
-    val isSpeakerRoute by HyperOsSpeakerBalanceHook.lastSpeakerRouteActive.collectAsStateWithLifecycle()
+    val config by HyperOsSpeakerBalanceHook.config.collectAsState()
+    val rotation by HyperOsSpeakerBalanceHook.activeRotation.collectAsState()
+    val isSpeakerRoute by HyperOsSpeakerBalanceHook.lastSpeakerRouteActive.collectAsState()
+    val engineStatus by HyperOsSpeakerBalanceHook.lastEngineStatus.collectAsState()
     val deviceInfo = remember { HyperOsSpeakerBalanceHook.getDeviceCompatibilityInfo() }
 
     val deviceBadgeText = remember(deviceInfo) {
@@ -77,6 +78,9 @@ fun HyperOsSpeakerSettingsSection(modifier: Modifier = Modifier) {
         config.mode == Mode.DOLBY_MINUS_MISOUND -> "Active · Built-in Speaker · Dolby − MiSound"
         config.autoRotate -> "Active · Built-in Speaker · Dolby Only ($rotationLabel)"
         else -> "Active · Built-in Speaker · Dolby Only (0°)"
+    }
+    val peakPreview = remember(config, rotation) {
+        HyperOsSpeakerBalanceHook.formatPeakCutPreview(config, rotation)
     }
 
     Column(
@@ -145,7 +149,7 @@ fun HyperOsSpeakerSettingsSection(modifier: Modifier = Modifier) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 HorizontalDivider(color = palette.outlineV.copy(alpha = 0.5f))
 
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
@@ -153,17 +157,30 @@ fun HyperOsSpeakerSettingsSection(modifier: Modifier = Modifier) {
                             if (isSpeakerRoute) palette.primaryC.copy(alpha = 0.45f)
                             else palette.sHigh
                         )
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = liveStateText,
                         fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         color = if (isSpeakerRoute) palette.primary else palette.onVar,
                         modifier = Modifier.testTag("hyperos_speaker_live_status")
+                    )
+                    Text(
+                        text = peakPreview,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 10.5.sp,
+                        color = palette.onSurface,
+                        modifier = Modifier.testTag("hyperos_speaker_peak_preview")
+                    )
+                    Text(
+                        text = "Engine: $engineStatus",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 10.5.sp,
+                        color = palette.onVar,
+                        modifier = Modifier.testTag("hyperos_speaker_engine_status")
                     )
                 }
 

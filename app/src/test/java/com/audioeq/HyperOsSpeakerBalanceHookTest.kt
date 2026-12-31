@@ -198,4 +198,30 @@ class HyperOsSpeakerBalanceHookTest {
         assertFalse(savedPrefs.getBoolean("speaker_balance_auto_rotate", true))
         assertEquals(0.65f, savedPrefs.getFloat("speaker_balance_delta_scale", 0f), 0.001f)
     }
+
+    @Test
+    fun `live engine status and peak preview track route and active state`() {
+        assertEquals("Waiting for audio engine", HyperOsSpeakerBalanceHook.lastEngineStatus.value)
+
+        HyperOsSpeakerBalanceHook.updateConfig(context) { it.copy(enabled = true) }
+        HyperOsSpeakerBalanceHook.updateSpeakerRouteState(isSpeakerRoute = false)
+        assertEquals("Bypassed (non-speaker route)", HyperOsSpeakerBalanceHook.lastEngineStatus.value)
+
+        HyperOsSpeakerBalanceHook.updateSpeakerRouteState(isSpeakerRoute = true)
+        HyperOsSpeakerBalanceHook.noteNoDpSession(hasNativeEq = true)
+        assertEquals(
+            "Legacy 5-band FX active (requires DynamicsProcessing)",
+            HyperOsSpeakerBalanceHook.lastEngineStatus.value
+        )
+
+        HyperOsSpeakerBalanceHook.noteEngineInactive("Master EQ is turned off")
+        assertEquals("Master EQ is turned off", HyperOsSpeakerBalanceHook.lastEngineStatus.value)
+
+        val preview = HyperOsSpeakerBalanceHook.formatPeakCutPreview(
+            Config(enabled = true, mode = Mode.DOLBY_MINUS_MISOUND),
+            Surface.ROTATION_0
+        )
+        assertTrue(preview.contains("-8.8 dB L"))
+        assertTrue(preview.contains("5.8 kHz"))
+    }
 }

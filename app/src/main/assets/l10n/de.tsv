@@ -566,4 +566,14 @@ Swap Left / Right channels	Links / Rechts tauschen
 Mirrors the correction curve onto the opposite channel if earpiece L/R is inverted	Spiegelt die Korrektur auf den anderen Kanal, falls L/R vertauscht ist
 Compensation strength	Kompensationsstärke
 Scale attenuation depth (50%–100%) by ear if upper-mids sound over-damped	Absenkung nach Gehör skalieren (50 %–100 %), falls obere Mitten zu stark gedämpft klingen
+~Engine: {}	Engine: {1}
+~Peak cut: {} dB {} @ {} · Trim -1.5 dB	Max. Absenkung: {1} dB {2} @ {3} · Trim −1,5 dB
+Waiting for audio engine	Warte auf Audio-Engine
+Disabled	Deaktiviert
+Bypassed (non-speaker route)	Umgangen (kein Lautsprecher-Ausgang)
+Legacy 5-band FX active (requires DynamicsProcessing)	Legacy-5-Band-FX aktiv (benötigt DynamicsProcessing)
+Waiting for active audio session	Warte auf aktive Audio-Session
+Master EQ is turned off	Hauptschalter ist aus
+Bypassed (ABX / USB Bit-Perfect)	Umgangen (ABX / USB-Bit-Perfect)
+~DP Active · Session {} · {}	DP aktiv · Session {1} · {2}
 

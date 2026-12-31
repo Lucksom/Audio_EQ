@@ -1432,6 +1432,8 @@ class MasterEqEngine(
             return currentMode == EngineMode.LEGACY || privilegedMix0FallbackActive
         }
 
+        var appliedSpeakerHookSessions = 0
+        var hasControllableDpSession = false
         for ((sid, dp) in dpSessions) {
             try {
                 val sessionEnabled = resolveSessionEnabled(sid)
@@ -1448,6 +1450,7 @@ class MasterEqEngine(
                     }
                     continue
                 }
+                hasControllableDpSession = true
                 val sessionBands = dpBandCounts[sid] ?: if (params.compatibility10Band) 10 else 31
                 val usePostEq = dpPostEqEnabled[sid] == true
                 val isPrivilegedPostEq = usePostEq && currentMode != EngineMode.LEGACY
@@ -1938,6 +1941,7 @@ class MasterEqEngine(
                         baseLeftInputGain = leftInputGain,
                         baseRightInputGain = rightInputGain
                     )
+                    appliedSpeakerHookSessions++
                 }
                 if (dp.enabled != sessionEnabled) {
                     val rc = runCatching { dp.setEnabled(sessionEnabled) }.getOrDefault(AudioEffect.ERROR)
@@ -1951,6 +1955,15 @@ class MasterEqEngine(
                 if (sid == 0 && (currentMode == EngineMode.LEGACY || privilegedMix0FallbackActive)) {
                     scheduleSession0Recovery()
                 }
+            }
+        }
+        if (appliedSpeakerHookSessions == 0 && isSpeakerRoute) {
+            when {
+                !params.masterEnabled -> HyperOsSpeakerBalanceHook.noteEngineInactive("Master EQ is turned off")
+                isSuspended -> HyperOsSpeakerBalanceHook.noteEngineInactive("Bypassed (ABX / USB Bit-Perfect)")
+                dpSessions.isEmpty() || !hasControllableDpSession ->
+                    HyperOsSpeakerBalanceHook.noteNoDpSession(eqSessions.isNotEmpty())
+                else -> HyperOsSpeakerBalanceHook.noteNoDpSession(false)
             }
         }
 

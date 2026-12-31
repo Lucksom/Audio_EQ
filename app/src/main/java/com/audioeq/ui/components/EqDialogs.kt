@@ -1848,6 +1848,8 @@ fun SettingsAndDiagnosticsSheet(
                 }
             }
 
+            HyperOsSpeakerSettingsSection()
+
             SettingsGroupCard(title = "RENDERER & USB DAC") {
                 val activeStftKey = when {
                     stftFrameDurationMs < 15.0f -> "10"
@@ -2556,8 +2558,6 @@ fun SettingsAndDiagnosticsSheet(
                     }
                 }
             }
-
-            HyperOsSpeakerSettingsSection()
 
             SettingsGroupCard(title = "BACKUP & RESTORE") {
                 var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
