@@ -553,7 +553,13 @@ Speaker optimization	Lautsprecheroptimierung
 Boosts the bottom speaker to match the earpiece under Xiaomi Sound without cutting earpiece volume (resets to 0 dB on headphones/Bluetooth)	Hebt den unteren Lautsprecher unter Xiaomi Sound auf Ohrmuschel-Niveau an, ohne deren Lautstärke abzusenken (setzt bei Kopfhörern/Bluetooth auf 0 dB zurück)
 Disabled · Standard EQ active	Deaktiviert · Standard-EQ aktiv
 Standby · Non-speaker output (0.0 dB)	Bereitschaft · Kein Lautsprecher-Ausgang (0,0 dB)
-Active · Built-in Speaker · Xiaomi Sound	Aktiv · Interne Lautsprecher · Xiaomi Sound
+~Active · Built-in Speaker · {}	Aktiv · Interne Lautsprecher · {1}
+0° Portrait	0° Hochformat
+90° Landscape	90° Querformat
+270° Reverse Landscape	270° Querformat umgekehrt
+180° Inverted	180° Gedreht
+Auto-rotate profile (0° / 90° / 270°)	Profil automatisch drehen (0° / 90° / 270°)
+Adapts the boost curve for 90° landscape and flips L/R automatically at 270° reverse landscape	Passt die Anhebung im 90°-Querformat an und tauscht L/R bei 270° automatisch
 Swap Left / Right channels	Links / Rechts tauschen
 Mirrors the boost curve onto the opposite channel if L/R is inverted	Spiegelt die Anhebung auf den anderen Kanal, falls L/R vertauscht ist
 Compensation strength	Kompensationsstärke

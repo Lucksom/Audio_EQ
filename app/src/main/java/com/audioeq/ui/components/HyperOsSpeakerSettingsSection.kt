@@ -1,5 +1,6 @@
 package com.audioeq.ui.components
 
+import android.view.Surface
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +47,7 @@ fun HyperOsSpeakerSettingsSection(modifier: Modifier = Modifier) {
     }
 
     val config by HyperOsSpeakerBalanceHook.config.collectAsState()
+    val currentRotation by HyperOsSpeakerBalanceHook.currentRotation.collectAsState()
     val isSpeakerRoute by HyperOsSpeakerBalanceHook.lastSpeakerRouteActive.collectAsState()
     val engineStatus by HyperOsSpeakerBalanceHook.lastEngineStatus.collectAsState()
     val deviceInfo = remember { HyperOsSpeakerBalanceHook.getDeviceCompatibilityInfo() }
@@ -61,13 +63,16 @@ fun HyperOsSpeakerSettingsSection(modifier: Modifier = Modifier) {
         }
     }
 
+    val activeRotationLabel = HyperOsSpeakerBalanceHook.formatRotationLabel(
+        if (config.autoRotate) currentRotation else Surface.ROTATION_0
+    )
     val liveStateText = when {
         !config.enabled -> "Disabled · Standard EQ active"
         !isSpeakerRoute -> "Standby · Non-speaker output (0.0 dB)"
-        else -> "Active · Built-in Speaker · Xiaomi Sound"
+        else -> "Active · Built-in Speaker · $activeRotationLabel"
     }
-    val peakPreview = remember(config) {
-        HyperOsSpeakerBalanceHook.formatPeakBoostPreview(config)
+    val peakPreview = remember(config, currentRotation) {
+        HyperOsSpeakerBalanceHook.formatPeakBoostPreview(config, currentRotation)
     }
 
     Column(
@@ -170,6 +175,17 @@ fun HyperOsSpeakerSettingsSection(modifier: Modifier = Modifier) {
                         modifier = Modifier.testTag("hyperos_speaker_engine_status")
                     )
                 }
+
+                V7SwitchRow(
+                    title = "Auto-rotate profile (0° / 90° / 270°)",
+                    subtitle = "Adapts the boost curve for 90° landscape and flips L/R automatically at 270° reverse landscape",
+                    checked = config.autoRotate,
+                    enabled = true,
+                    onCheckedChange = { checked ->
+                        HyperOsSpeakerBalanceHook.updateConfig(context) { it.copy(autoRotate = checked) }
+                    },
+                    testTag = "hyperos_speaker_auto_rotate_switch"
+                )
 
                 V7SwitchRow(
                     title = "Swap Left / Right channels",
